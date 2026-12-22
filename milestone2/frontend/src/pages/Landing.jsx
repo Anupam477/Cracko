@@ -1,504 +1,844 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
+import {
+  ArrowRight,
+  Check,
+  Lock,
+  ScanFace,
+  ShieldCheck,
+  Sparkles,
+  FileScan,
+  BarChart3,
+  Plus,
+  Minus,
+  Eye,
+  ClipboardX,
+  LogOut,
+  UserX,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import FeatureCard from '../components/FeatureCard';
-import Badge from '../components/Badge';
-import Button from '../components/Button';
 
-/**
- * Landing Page Component - High-tier SaaS Institutional Polish
- * Includes:
- * - Rich hero with mesh background & grid pattern
- * - Live Proctoring HUD preview card
- * - 4 Interactive Feature cards with hover states
- * - "Fair by design" server integrity architecture
- * - Institutional footer
- */
+const SCRIPTS = [
+  {
+    name: 'Aarav Mehta',
+    roll: 'CS-2041',
+    course: 'Data Structures · Midterm',
+    score: '8.5',
+    outOf: '10',
+    question: 'Explain why lookup stays O(log n) in a balanced binary search tree.',
+    answer:
+      'A balanced BST (such as an AVL tree) keeps left and right subtree heights within 1 using rotations after insert or delete. Because height remains bounded by O(log n), each comparison discards half the remaining nodes.',
+    feedback: 'Strong reasoning on height balance and rotations. Adding one brief LL/LR rotation sketch earns full credit.',
+  },
+  {
+    name: 'Ananya Verma',
+    roll: 'CS-2088',
+    course: 'Operating Systems · Quiz 2',
+    score: '9.0',
+    outOf: '10',
+    question: 'What distinguishes a deadlock from starvation in process scheduling?',
+    answer:
+      'Deadlock occurs when processes wait cyclically for resources held by each other so none can proceed. Starvation happens when a low-priority process is repeatedly bypassed while other processes still execute.',
+    feedback: 'Clear contrast with accurate scheduling terminology. Concise and well-structured response.',
+  },
+];
+
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+
+const FAQS = [
+  {
+    q: 'Do students need to install any browser extension?',
+    a: 'No. Cracko runs completely in modern web browsers—camera verification, fullscreen focus checks, and handwriting OCR work with zero downloads.',
+  },
+  {
+    q: 'Is raw webcam video streamed continuously to a server?',
+    a: 'No. MediaPipe face detection executes locally inside the student browser. Only lightweight timestamped event logs and optional snapshots are stored on submission.',
+  },
+  {
+    q: 'What happens if a student uploads a handwritten photo?',
+    a: 'Cracko includes direct camera snap, file upload with a built-in grace period, and Ctrl+V paste so attaching handwritten answer sheets does not trigger false penalties.',
+  },
+  {
+    q: 'Can students practice privately without a teacher?',
+    a: 'Yes. The Practice Studio generates timed AI tests by subject, topic, and difficulty. Practice history stays strictly private to the student account.',
+  },
+  {
+    q: 'Are student, teacher, and admin accounts kept separate?',
+    a: 'Yes. Each role uses dedicated login routing and isolated session storage, keeping data cleanly separated across portals.',
+  },
+];
+
 export default function Landing() {
-  const features = [
-    {
-      title: 'AI Question Generation',
-      description: 'Generate high-fidelity, syllabus-aligned question papers powered by Google Gemini with granular section structuring and automatic difficulty distribution.',
-      highlights: ['MCQ assessments', 'Multi-select logic', 'Section-wise tests', 'Difficulty balancing'],
-      iconType: 'questions',
-    },
-    {
-      title: 'Webcam Proctoring',
-      description: 'Continuous real-time visual integrity monitoring via MediaPipe without invasive client-side kernel drivers or browser extensions.',
-      highlights: ['Face presence verification', 'Multi-person detection', 'Gaze tracking telemetry', 'Low-bandwidth stream'],
-      iconType: 'proctoring',
-    },
-    {
-      title: 'Handwriting OCR',
-      description: 'Scan, digitize, and transcribe subjective handwritten answers for structured multimodal analysis and diagram recognition.',
-      highlights: ['Ink digitizer', 'Diagram preservation', 'Math notation parser', 'Multi-page stitch'],
-      iconType: 'ocr',
-    },
-    {
-      title: 'Instant AI Grading & Analytics',
-      description: 'Automated scoring with transparent rubric matching, constructive error breakdowns, and institutional cohort grade summaries.',
-      highlights: ['Detailed rubric feedback', 'Automated scoring', 'Cohort performance heatmaps', 'Plagiarism analysis'],
-      iconType: 'grading',
-    },
-  ];
+  const [scriptIdx, setScriptIdx] = useState(0);
+  const [accepted, setAccepted] = useState(false);
+  const [practiceDiff, setPracticeDiff] = useState('Medium');
+  const [openFaq, setOpenFaq] = useState(0);
+  const [fullscreenLock, setFullscreenLock] = useState(true);
+
+  const stageRef = useRef(null);
+  const integrityRef = useRef(null);
+  const prefersReduced = useReducedMotion();
+
+  // Smooth scroll-linked 3D parallax for the hero grading window
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 24,
+    mass: 0.35,
+  });
+
+  const windowY = useTransform(smoothProgress, [0, 0.5, 1], [38, 0, -28]);
+  const windowScale = useTransform(smoothProgress, [0, 0.45, 1], [0.955, 1, 0.985]);
+  const windowRotateX = useTransform(smoothProgress, [0, 0.45, 1], [8, 0, -2]);
+  const scriptY = useTransform(smoothProgress, [0, 1], [18, -14]);
+  const darkCardY = useTransform(smoothProgress, [0, 1], [46, -26]);
+
+  // Subtle scroll-linked parallax for the Exam Integrity showcase
+  const { scrollYProgress: integrityProgress } = useScroll({
+    target: integrityRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothIntegrity = useSpring(integrityProgress, {
+    stiffness: 130,
+    damping: 26,
+    mass: 0.35,
+  });
+  const camY = useTransform(smoothIntegrity, [0, 1], [22, -16]);
+  const logY = useTransform(smoothIntegrity, [0, 1], [36, -24]);
+
+  // Global page scroll progress for seamless multi-landscape background cross-fade
+  const { scrollYProgress: pageProgress } = useScroll();
+  const smoothPage = useSpring(pageProgress, {
+    stiffness: 90,
+    damping: 26,
+    mass: 0.4,
+  });
+
+  const morningOpacity = useTransform(smoothPage, [0.12, 0.28, 0.46, 0.58], [0, 1, 1, 0]);
+  const goldenOpacity = useTransform(smoothPage, [0.42, 0.58, 0.76, 0.88], [0, 1, 1, 0]);
+  const duskOpacity = useTransform(smoothPage, [0.74, 0.9, 1], [0, 1, 1]);
+
+  const script = SCRIPTS[scriptIdx];
+
+  const nextScript = () => {
+    setAccepted(false);
+    setScriptIdx((i) => (i + 1) % SCRIPTS.length);
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#F7F9FC' }}>
+    <div className="ck-root">
+      {/* Scroll-Driven Multi-Landscape Atmospheric Backdrops */}
+      <div className="ck-backdrop-stack" aria-hidden="true">
+        {/* Layer 1: Dawn Mint-Blue & Apricot Painted Alpine Mountains (Hero) */}
+        <div className="ck-bg-layer ck-bg-dawn" />
+
+        {/* Layer 2: Morning Periwinkle Sky & Layered Mountains (Integrity) */}
+        <motion.div
+          className="ck-bg-layer ck-bg-morning"
+          style={prefersReduced ? { opacity: 0 } : { opacity: morningOpacity }}
+        />
+
+        {/* Layer 3: Golden-Hour Honey-Amber & Sage Valleys (Grading & Portals) */}
+        <motion.div
+          className="ck-bg-layer ck-bg-golden"
+          style={prefersReduced ? { opacity: 0 } : { opacity: goldenOpacity }}
+        />
+
+        {/* Layer 4: Seafoam-Teal & Dusty-Rose Dusk Horizon (FAQ & CTA) */}
+        <motion.div
+          className="ck-bg-layer ck-bg-dusk"
+          style={prefersReduced ? { opacity: 0 } : { opacity: duskOpacity }}
+        />
+      </div>
+
+      <div className="ck-content-layer">
       <Navbar />
 
-      {/* Hero Section */}
-      <section
-        className="hero-gradient"
-        style={{
-          color: '#FFFFFF',
-          padding: '5rem 0 5.5rem',
-          position: 'relative',
-          overflow: 'hidden',
-          borderBottom: '1px solid rgba(201, 209, 220, 0.16)',
-        }}
-      >
-        <div className="hero-grid-pattern" aria-hidden="true" />
+      {/* ================================================================
+          HERO — Calm pastel sage-to-apricot atmospheric sky + split mockup
+          ================================================================ */}
+      <section className="ck-hero">
+        <div className="ck-wrap ck-hero-inner">
+          <a href="#features" className="ck-capsule">
+            <span>AI Exam Preparation &amp; Assessment</span>
+            <span style={{ width: '1px', height: '14px', backgroundColor: 'rgba(13,17,16,0.14)' }} />
+            <span className="ck-capsule-accent">
+              Explore Cracko <ArrowRight size={13} />
+            </span>
+          </a>
 
-        <div className="container hero-reveal" style={{ position: 'relative', zIndex: 2 }}>
-          <div style={{ maxWidth: '820px', margin: '0 auto', textAlign: 'center' }}>
-            {/* Top Pill */}
-            <div style={{ display: 'inline-flex', marginBottom: '1.5rem' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '5px 14px',
-                  borderRadius: '9999px',
-                  backgroundColor: 'rgba(11, 27, 51, 0.75)',
-                  border: '1px solid #23375C',
-                  fontSize: '12.5px',
-                  fontWeight: 500,
-                  color: '#9DB6F5',
-                  backdropFilter: 'blur(8px)',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
-                }}
-              >
-                <span className="status-pulse" />
-                AI-powered institutional examination platform
+          <h1 className="ck-hero-h1" style={{ perspective: '700px' }}>
+            {['Every exam,', 'fairly marked.'].map((line, lineIdx) => (
+              <span key={line} style={{ display: 'block', overflow: 'hidden', padding: '0.08em 0' }}>
+                {line.split('').map((ch, i) => (
+                  <motion.span
+                    key={`${lineIdx}-${i}`}
+                    style={{
+                      display: 'inline-block',
+                      transformOrigin: 'bottom center',
+                      willChange: 'transform, opacity',
+                      whiteSpace: ch === ' ' ? 'pre' : 'normal',
+                    }}
+                    initial={prefersReduced ? false : { opacity: 0, y: 26, rotateX: 68 }}
+                    animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                    transition={{
+                      duration: 0.52,
+                      delay: (lineIdx * 0.22) + i * 0.026,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    {ch === ' ' ? '\u00A0' : ch}
+                  </motion.span>
+                ))}
               </span>
-            </div>
-
-            {/* Main Tagline */}
-            <h1
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: 'clamp(2.4rem, 5vw, 3.8rem)',
-                fontWeight: 600,
-                lineHeight: 1.15,
-                color: '#FFFFFF',
-                marginBottom: '1.35rem',
-                letterSpacing: '-0.02em',
-                textShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
-              }}
-            >
-              The intelligent way to run online examinations
-            </h1>
-
-            {/* Subtext */}
-            <p
-              style={{
-                fontSize: 'clamp(1rem, 2vw, 1.18rem)',
-                lineHeight: 1.65,
-                color: '#C9D1DC',
-                marginBottom: '2.5rem',
-                marginRight: 'auto',
-                marginLeft: 'auto',
-                maxWidth: '65ch',
-              }}
-            >
-              Empowering academic institutions with automated MediaPipe webcam proctoring, Gemini-driven dynamic question synthesis, and verified server-side integrity evaluation.
-            </p>
-
-            {/* Call To Action Buttons (High contrast, clearly visible) */}
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: '1.25rem',
-                marginBottom: '4rem',
-              }}
-            >
-              <Link to="/login/student" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-                <Button
-                  variant="student"
-                  style={{
-                    minWidth: '175px',
-                    padding: '0.9rem 1.85rem',
-                    fontSize: '1.025rem',
-                  }}
-                >
-                  <span>Student login</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </Button>
-              </Link>
-
-              <Link to="/login/teacher" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-                <Button
-                  variant="teacher"
-                  style={{
-                    minWidth: '175px',
-                    padding: '0.9rem 1.85rem',
-                    fontSize: '1.025rem',
-                  }}
-                >
-                  <span>Teacher login</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </Button>
-              </Link>
-            </div>
-
-            {/* Hero Interactive HUD Preview: Live Simulation of ExamAI Platform */}
-            <div
-              style={{
-                maxWidth: '720px',
-                margin: '0 auto',
-                backgroundColor: 'rgba(11, 27, 51, 0.85)',
-                borderRadius: '16px',
-                border: '1px solid rgba(201, 209, 220, 0.22)',
-                padding: '1.5rem',
-                boxShadow: '0 24px 60px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-                backdropFilter: 'blur(16px)',
-                textAlign: 'left',
-              }}
-            >
-              {/* HUD Header */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingBottom: '1rem',
-                  borderBottom: '1px solid rgba(201, 209, 220, 0.12)',
-                  marginBottom: '1.25rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span className="status-pulse" />
-                  <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#FFFFFF', letterSpacing: '0.02em' }}>
-                    Active Proctoring Stream
-                  </span>
-                  <span style={{ fontSize: '0.75rem', color: '#9DB6F5', backgroundColor: 'rgba(45, 91, 208, 0.25)', padding: '2px 8px', borderRadius: '4px' }}>
-                    60 FPS Telemetry
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'rgba(201, 209, 220, 0.3)' }} />
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'rgba(201, 209, 220, 0.3)' }} />
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2F7D5B' }} />
-                </div>
-              </div>
-
-              {/* HUD 3 Telemetry Cards */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                  gap: '0.85rem',
-                  marginBottom: '1rem',
-                }}
-              >
-                <div
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(201, 209, 220, 0.12)',
-                    borderRadius: '8px',
-                    padding: '0.85rem',
-                  }}
-                >
-                  <span style={{ fontSize: '0.75rem', color: '#C9D1DC', display: 'block', marginBottom: '4px' }}>
-                    Gaze Tracking Vector
-                  </span>
-                  <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#FFFFFF', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <svg width="14" height="14" viewBox="0 0 20 20" fill="#2F7D5B">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                    Center Focus (99.4%)
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(201, 209, 220, 0.12)',
-                    borderRadius: '8px',
-                    padding: '0.85rem',
-                  }}
-                >
-                  <span style={{ fontSize: '0.75rem', color: '#C9D1DC', display: 'block', marginBottom: '4px' }}>
-                    Candidate Presence
-                  </span>
-                  <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#FFFFFF', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <svg width="14" height="14" viewBox="0 0 20 20" fill="#2F7D5B">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                    1 Candidate Verified
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(201, 209, 220, 0.12)',
-                    borderRadius: '8px',
-                    padding: '0.85rem',
-                  }}
-                >
-                  <span style={{ fontSize: '0.75rem', color: '#C9D1DC', display: 'block', marginBottom: '4px' }}>
-                    Server Suspicion Metric
-                  </span>
-                  <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#2F7D5B', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <svg width="14" height="14" viewBox="0 0 20 20" fill="#2F7D5B">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                    0.00 (Tamper Free)
-                  </span>
-                </div>
-              </div>
-
-              {/* HUD Footer note */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: '#C9D1DC' }}>
-                <span>Institutional Encryption: AES-256-GCM + SHA-256 HMAC</span>
-                <span style={{ color: '#9DB6F5' }}>MediaPipe & Gemini Engine Connected</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Section */}
-      <section style={{ padding: '5.5rem 0 6rem', backgroundColor: '#F7F9FC' }}>
-        <div className="container">
-          <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 3.75rem' }}>
-            <div style={{ display: 'inline-flex', marginBottom: '0.85rem' }}>
-              <Badge variant="student">Core Capabilities</Badge>
-            </div>
-            <h2
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: '2.35rem',
-                color: '#0B1B33',
-                marginBottom: '0.85rem',
-                letterSpacing: '-0.015em',
-              }}
-            >
-              Comprehensive evaluation capabilities
-            </h2>
-            <p style={{ fontSize: '1.025rem', color: '#5F6B7D', lineHeight: 1.6 }}>
-              Built specifically for universities and examination boards seeking seamless, trustworthy digital testing with verified authenticity.
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(265px, 1fr))',
-              gap: '1.85rem',
-            }}
-          >
-            {features.map((feat, idx) => (
-              <FeatureCard
-                key={idx}
-                index={idx}
-                title={feat.title}
-                description={feat.description}
-                highlights={feat.highlights}
-                iconType={feat.iconType}
-              />
             ))}
+          </h1>
+
+          <p className="ck-hero-sub">
+            AI-assisted question generation, handwritten OCR evaluation, and local browser proctoring—designed calmly for students and educators.
+          </p>
+
+          <div
+            style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '0.75rem' }}
+          >
+            <Link to="/login/student" className="ck-btn ck-btn-emerald ck-btn-lg">
+              Start as student
+            </Link>
+            <Link to="/login/teacher" className="ck-btn ck-btn-text ck-btn-lg">
+              Educator console <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          {/* Hero Split Product Preview with Scroll-Driven 3D Parallax */}
+          <div className="ck-hero-stage" ref={stageRef}>
+            <motion.div
+              className="ck-window"
+              style={
+                prefersReduced
+                  ? undefined
+                  : {
+                      y: windowY,
+                      scale: windowScale,
+                      rotateX: windowRotateX,
+                      transformOrigin: 'center top',
+                    }
+              }
+            >
+              <div className="ck-window-bar">
+                <span style={{ fontWeight: 500, color: '#0D1110' }}>{script.course}</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#0D7A5F' }}>
+                  Script {scriptIdx + 1} of {SCRIPTS.length}
+                </span>
+              </div>
+
+              <div className="ck-window-grid">
+                {/* Light handwritten-style script paper */}
+                <motion.div
+                  className="ck-script-paper"
+                  style={prefersReduced ? undefined : { y: scriptY, willChange: 'transform' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#64706D' }}>
+                    <span>NAME: {script.name.toUpperCase()}</span>
+                    <span>ID: {script.roll}</span>
+                  </div>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.8rem' }}>
+                    Q1. {script.question}
+                  </div>
+                  <p style={{ fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.22rem', lineHeight: 1.72, color: '#1F3A34', margin: 0 }}>
+                    {script.answer}
+                  </p>
+                </motion.div>
+
+                {/* Floating Dark AI Rubric Card */}
+                <motion.div
+                  className="ck-ai-dark-card"
+                  style={prefersReduced ? undefined : { y: darkCardY, willChange: 'transform' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                    <div>
+                      <div style={{ fontSize: '0.94rem', fontWeight: 600, color: '#FFFFFF' }}>{script.name}</div>
+                      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: 'rgba(255,255,255,0.52)', marginTop: '2px' }}>
+                        {script.roll}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.62rem', color: 'rgba(255,255,255,0.48)', letterSpacing: '0.08em' }}>
+                        AI SCORE
+                      </div>
+                      <div className="ck-serif" style={{ fontSize: '2.1rem', lineHeight: 1, color: '#FFFFFF' }}>
+                        {script.score}
+                        <span style={{ fontSize: '1.1rem', color: 'rgba(255,255,255,0.45)' }}> / {script.outOf}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.06)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: '11px',
+                      padding: '0.8rem 0.9rem',
+                      fontSize: '0.8rem',
+                      lineHeight: 1.5,
+                      color: 'rgba(255,255,255,0.82)',
+                      marginBottom: '1rem',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#6EE7B7', fontWeight: 600, fontSize: '0.72rem', marginBottom: '0.3rem' }}>
+                      <Sparkles size={12} /> Rubric feedback
+                    </span>
+                    <div>{script.feedback}</div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.55rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setAccepted(true)}
+                      style={{
+                        flex: 1,
+                        padding: '0.56rem 0.85rem',
+                        borderRadius: '9px',
+                        border: 'none',
+                        backgroundColor: accepted ? '#10B981' : '#FFFFFF',
+                        color: accepted ? '#FFFFFF' : '#0D1110',
+                        fontWeight: 600,
+                        fontSize: '0.82rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <Check size={14} /> {accepted ? 'Accepted' : 'Accept'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={nextScript}
+                      style={{
+                        flex: 1,
+                        padding: '0.56rem 0.85rem',
+                        borderRadius: '9px',
+                        border: '1px solid rgba(255,255,255,0.16)',
+                        backgroundColor: 'rgba(255,255,255,0.06)',
+                        color: '#FFFFFF',
+                        fontWeight: 500,
+                        fontSize: '0.82rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      Next script <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
-      {/* "Fair by Design" Section */}
-      <section
-        style={{
-          padding: '5.5rem 0',
-          backgroundColor: '#FFFFFF',
-          borderTop: '1px solid #E1E6EE',
-          borderBottom: '1px solid #E1E6EE',
-        }}
-      >
-        <div className="container">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-              gap: '3.5rem',
-              alignItems: 'center',
-            }}
-          >
-            <div>
-              <div style={{ display: 'inline-flex', marginBottom: '1rem' }}>
-                <Badge variant="admin">Security Architecture</Badge>
-              </div>
+      {/* ================================================================
+          01 ─── EXAM INTEGRITY
+          ================================================================ */}
+      <section id="integrity" className="ck-section">
+        <div className="ck-wrap">
+          <div className="ck-eyebrow">
+            <span className="ck-eyebrow-num">01</span>
+            <span className="ck-eyebrow-line" />
+            <span>EXAM INTEGRITY</span>
+          </div>
 
-              <h2
-                style={{
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: '2.25rem',
-                  color: '#0B1B33',
-                  marginBottom: '1.15rem',
-                  lineHeight: 1.25,
-                }}
-              >
-                Fair by design: Server-verified proctoring
-              </h2>
+          <div className="ck-split-header">
+            <h2 className="ck-h2">
+              No copy-paste.
+              <br />
+              No wandering eyes.
+            </h2>
+            <p style={{ fontSize: '0.96rem', color: '#5A6260', lineHeight: 1.65, maxWidth: '46ch', margin: 0 }}>
+              Local MediaPipe verification runs in the candidate’s browser with full-screen focus checks and a clear integrity log for educators to review.
+            </p>
+          </div>
 
-              <p
-                style={{
-                  fontSize: '1.025rem',
-                  color: '#5F6B7D',
-                  lineHeight: 1.65,
-                  marginBottom: '1.5rem',
-                }}
-              >
-                In conventional proctoring tools, suspicion scores can be spoofed or altered using browser developer tools. ExamAI eliminates this vulnerability: proctoring suspicion scores and event telemetry are signed and recorded exclusively on the server so they cannot be tampered with on the client.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                  <div
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      backgroundColor: '#E3F1EC',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                      marginTop: '2px',
-                    }}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 20 20" fill="#0E6B58">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div>
-                    <strong style={{ fontSize: '0.95rem', color: '#14233C', display: 'block', marginBottom: '2px' }}>
-                      Cryptographic event logging
-                    </strong>
-                    <span style={{ fontSize: '0.875rem', color: '#5F6B7D', lineHeight: 1.5 }}>
-                      Suspicion scores are computed and committed server-side to an append-only audit trail.
-                    </span>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                  <div
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      backgroundColor: '#E3F1EC',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                      marginTop: '2px',
-                    }}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 20 20" fill="#0E6B58">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div>
-                    <strong style={{ fontSize: '0.95rem', color: '#14233C', display: 'block', marginBottom: '2px' }}>
-                      Multi-signal correlation engine
-                    </strong>
-                    <span style={{ fontSize: '0.875rem', color: '#5F6B7D', lineHeight: 1.5 }}>
-                      Correlates facial landmarks, eye gaze angles, and background acoustic levels to eliminate false positives.
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Architecture Card */}
-            <div
-              style={{
-                backgroundColor: '#0B1B33',
-                borderRadius: '16px',
-                padding: '2.25rem',
-                color: '#FFFFFF',
-                boxShadow: '0 16px 36px -6px rgba(11, 27, 51, 0.22)',
-                border: '1px solid rgba(201, 209, 220, 0.2)',
-              }}
+          <div className="ck-atmo-frame" ref={integrityRef} style={{ marginBottom: '2.5rem' }}>
+            {/* Uploaded Face Scan Illustration Stage */}
+            <motion.div
+              className="ck-cam-stage"
+              style={
+                prefersReduced
+                  ? { background: '#F59E0B' }
+                  : { y: camY, willChange: 'transform', background: '#F59E0B' }
+              }
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-                <span style={{ fontSize: '0.8125rem', color: '#9DB6F5', fontWeight: 600, letterSpacing: '0.04em' }}>
-                  IMMUTABLE AUDIT PIPELINE
+              <img
+                src="/cracko-scan-illustration.jpg"
+                alt="Face verification scan illustration"
+                className="ck-cam-img"
+                style={{ objectPosition: 'center 26%' }}
+              />
+              <div className="ck-verify-scan-line" aria-hidden="true" style={{ zIndex: 2 }} />
+              <div className="ck-cam-scrim" aria-hidden="true" />
+
+              {/* Top Overlay Pills */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '14px',
+                  left: '14px',
+                  right: '14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                  zIndex: 2,
+                }}
+              >
+                <span className="ck-cam-pill">
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#F87171' }} />
+                  <span style={{ fontWeight: 600 }}>Live</span>
+                  <span style={{ opacity: 0.6 }}>&middot;</span>
+                  <span>Rohan Sharma</span>
+                  <span style={{ opacity: 0.6 }}>&middot;</span>
+                  <span style={{ opacity: 0.85 }}>CS-201</span>
                 </span>
+                <span className="ck-cam-pill">
+                  <ShieldCheck size={13} color="#6EE7B7" />
+                  <span>AI protection on</span>
+                </span>
+              </div>
+
+              {/* Bottom Overlay Controls */}
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '14px',
+                  left: '14px',
+                  right: '14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                  zIndex: 2,
+                }}
+              >
                 <span
                   style={{
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: '0.68rem',
+                    fontWeight: 500,
+                    letterSpacing: '0.07em',
+                    color: '#E6FFF5',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
-                    fontSize: '0.75rem',
-                    color: '#2F7D5B',
-                    backgroundColor: 'rgba(47, 125, 91, 0.2)',
-                    padding: '3px 10px',
-                    borderRadius: '9999px',
-                    border: '1px solid rgba(47, 125, 91, 0.4)',
-                    fontWeight: 500,
                   }}
                 >
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#2F7D5B' }} />
-                  Server Verified
+                  <ScanFace size={14} color="#6EE7B7" />
+                  FACE MESH &middot; 478 POINTS
+                </span>
+
+                <div className="ck-cam-pill" style={{ padding: '0.3rem 0.42rem 0.3rem 0.72rem' }}>
+                  <Lock size={12} color="#E2E8F0" />
+                  <span style={{ fontSize: '0.73rem' }}>Full-screen lock</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={fullscreenLock}
+                    aria-label="Toggle full-screen lock"
+                    className="ck-cam-toggle"
+                    onClick={() => setFullscreenLock((v) => !v)}
+                    style={{ backgroundColor: fullscreenLock ? '#10B981' : 'rgba(255,255,255,0.28)' }}
+                  >
+                    <span
+                      className="ck-cam-toggle-knob"
+                      style={{ left: fullscreenLock ? '17px' : '2px' }}
+                    />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Right Frosted Integrity Log Panel */}
+            <motion.div
+              className="ck-log-panel"
+              style={prefersReduced ? undefined : { y: logY, willChange: 'transform' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', padding: '0 0.2rem' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0D1110' }}>Integrity log</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#717A77' }}>
+                  CS-201 &middot; Test 2
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', padding: '1rem 1.15rem', borderRadius: '8px', border: '1px solid rgba(201, 209, 220, 0.14)' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#C9D1DC', display: 'block', marginBottom: '2px' }}>1. Client Sandbox (Browser)</span>
-                  <span style={{ fontSize: '0.875rem', color: '#FFFFFF', fontWeight: 600 }}>MediaPipe Edge Landmark Extraction</span>
-                </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                {[
+                  { initials: 'RS', name: 'Rohan Sharma', pill: 'Looked away', detail: '3 s', bg: '#FEF3C7', fg: '#92400E', time: 'Now', icon: Eye, live: true },
+                  { initials: 'SP', name: 'Sneha Patil', pill: 'Paste blocked', detail: 'Question 2', bg: '#E3F2EC', fg: '#0A7157', time: '10:14', icon: ClipboardX },
+                  { initials: 'NV', name: 'Nikhil Verma', pill: 'Left full screen', detail: 'Logged', bg: '#FEE2E2', fg: '#991B1B', time: '10:09', icon: LogOut },
+                  { initials: 'PN', name: 'Priya Nair', pill: 'Face not visible', detail: '2 s', bg: '#F1F5F4', fg: '#3E4B47', time: '10:02', icon: UserX },
+                  { initials: 'AM', name: 'Arjun Mehta', pill: 'Paste blocked', detail: 'Question 4', bg: '#E3F2EC', fg: '#0A7157', time: '9:58', icon: ClipboardX },
+                  { initials: 'KR', name: 'Kavya Reddy', pill: 'Looked away', detail: '4 s', bg: '#FEF3C7', fg: '#92400E', time: '9:51', icon: Eye },
+                ].map((ev) => {
+                  const EvIcon = ev.icon;
+                  return (
+                    <div key={`${ev.initials}-${ev.time}`} className={`ck-log-row ${ev.live ? 'is-live' : ''}`}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+                        <span
+                          className="ck-log-avatar"
+                          style={ev.live ? { backgroundColor: '#0D7A5F', color: '#FFFFFF' } : undefined}
+                        >
+                          {ev.initials}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0D1110', lineHeight: 1.25 }}>
+                            {ev.name}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '0.69rem',
+                                fontWeight: 600,
+                                backgroundColor: ev.bg,
+                                color: ev.fg,
+                                padding: '0.14rem 0.5rem',
+                                borderRadius: '9999px',
+                              }}
+                            >
+                              <EvIcon size={10} />
+                              {ev.pill}
+                            </span>
+                            <span style={{ fontSize: '0.7rem', color: '#64706D' }}>{ev.detail}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        style={{
+                          fontFamily: "'JetBrains Mono', monospace",
+                          fontSize: '0.7rem',
+                          fontWeight: ev.live ? 600 : 400,
+                          color: ev.live ? '#92400E' : '#7C8784',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {ev.time}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </div>
 
-                <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DB6F5" strokeWidth="2.2">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <polyline points="19 12 12 19 5 12" />
-                  </svg>
+          <div className="ck-bento-3">
+            {[
+              { icon: Lock, title: 'Full-screen enforcement', desc: 'Monitors window focus and tab switches automatically with configurable strike limits.' },
+              { icon: ScanFace, title: 'Browser-native vision', desc: 'MediaPipe runs locally so raw candidate webcam video never streams across the network.' },
+              { icon: ShieldCheck, title: 'Human-first review', desc: 'Integrity logs highlight events for educator judgment rather than silently deducting marks.' },
+            ].map((f) => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title}>
+                  <div className="ck-icon-tile">
+                    <Icon size={19} />
+                  </div>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>{f.title}</h3>
+                  <p style={{ fontSize: '0.9rem', color: '#5A6260', lineHeight: 1.6, margin: 0 }}>{f.desc}</p>
                 </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-                <div style={{ backgroundColor: 'rgba(45, 91, 208, 0.18)', padding: '1rem 1.15rem', borderRadius: '8px', border: '1px solid rgba(45, 91, 208, 0.45)' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#9DB6F5', display: 'block', marginBottom: '2px' }}>2. Server-Side Security Vault</span>
-                  <span style={{ fontSize: '0.875rem', color: '#FFFFFF', fontWeight: 600 }}>Tamper-Proof Audit Vault & Suspicion Scorer</span>
+      {/* ================================================================
+          02 ─── GRADING, OCR & PRACTICE
+          ================================================================ */}
+      <section id="features" className="ck-section" style={{ paddingTop: '2.5rem' }}>
+        <div className="ck-wrap">
+          <div className="ck-eyebrow">
+            <span className="ck-eyebrow-num">02</span>
+            <span className="ck-eyebrow-line" />
+            <span>GRADING &amp; PRACTICE</span>
+          </div>
+
+          <div className="ck-split-header">
+            <h2 className="ck-h2">
+              Built for the
+              <br />
+              whole classroom.
+            </h2>
+            <p style={{ fontSize: '0.96rem', color: '#5A6260', lineHeight: 1.65, maxWidth: '46ch', margin: 0 }}>
+              Combine handwritten photo uploads, dynamic AI practice sets, and crisp scorecards inside one unified workflow.
+            </p>
+          </div>
+
+          <div className="ck-bento-3">
+            {/* OCR Card */}
+            <div className="ck-soft-card">
+              <div>
+                <div className="ck-icon-tile" style={{ backgroundColor: '#FFFFFF' }}>
+                  <FileScan size={19} />
                 </div>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>Read from handwriting</h3>
+                <p style={{ fontSize: '0.88rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
+                  Snap a photo, upload an image, or press Ctrl+V right inside written questions.
+                </p>
+              </div>
+              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '1rem', border: '1px solid #E3E8E6', fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.14rem', color: '#1F3A34' }}>
+                “F = m × a — net force equals mass times acceleration.”
+              </div>
+            </div>
 
-                <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DB6F5" strokeWidth="2.2">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <polyline points="19 12 12 19 5 12" />
-                  </svg>
+            {/* Interactive Practice Card */}
+            <div className="ck-soft-card">
+              <div>
+                <div className="ck-icon-tile" style={{ backgroundColor: '#FFFFFF' }}>
+                  <Sparkles size={19} />
                 </div>
-
-                <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', padding: '1rem 1.15rem', borderRadius: '8px', border: '1px solid rgba(201, 209, 220, 0.14)' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#C9D1DC', display: 'block', marginBottom: '2px' }}>3. Institutional Educator Dashboard</span>
-                  <span style={{ fontSize: '0.875rem', color: '#FFFFFF', fontWeight: 600 }}>Cryptographic Audit Logs with Timestamp Anchors</span>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>AI Practice Studio</h3>
+                <p style={{ fontSize: '0.88rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
+                  Students generate private timed sets by topic and difficulty anytime.
+                </p>
+              </div>
+              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '0.9rem', border: '1px solid #E3E8E6' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', marginBottom: '0.7rem' }}>
+                  {DIFFICULTIES.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setPracticeDiff(d)}
+                      style={{
+                        border: 'none',
+                        borderRadius: '7px',
+                        padding: '0.42rem 0.25rem',
+                        fontSize: '0.76rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        backgroundColor: practiceDiff === d ? '#0D7A5F' : '#F2F6F4',
+                        color: practiceDiff === d ? '#FFFFFF' : '#4B5552',
+                      }}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#64706D', textAlign: 'center' }}>
+                  {practiceDiff} • MCQ + Written • Instant review
                 </div>
               </div>
             </div>
+
+            {/* Score Breakdown Card */}
+            <div className="ck-soft-card">
+              <div>
+                <div className="ck-icon-tile" style={{ backgroundColor: '#FFFFFF' }}>
+                  <BarChart3 size={19} />
+                </div>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>Instant scorecards</h3>
+                <p style={{ fontSize: '0.88rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
+                  Objective and written splits with full per-question explanations.
+                </p>
+              </div>
+              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '1rem', border: '1px solid #E3E8E6', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                {[
+                  { label: 'Q1 • Balanced BST', pct: '92%', w: '92%' },
+                  { label: 'Q2 • SQL Joins', pct: '74%', w: '74%' },
+                  { label: 'Q3 • Scheduling', pct: '85%', w: '85%' },
+                ].map((b) => (
+                  <div key={b.label}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#4B5552', marginBottom: '3px' }}>
+                      <span>{b.label}</span>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0D7A5F' }}>{b.pct}</span>
+                    </div>
+                    <div style={{ height: '6px', borderRadius: '9999px', backgroundColor: '#EBF1EE', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: b.w, borderRadius: '9999px', backgroundColor: '#109976' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          03 ─── PORTALS
+          ================================================================ */}
+      <section id="portals" className="ck-section" style={{ paddingTop: '2.5rem' }}>
+        <div className="ck-wrap">
+          <div className="ck-eyebrow">
+            <span className="ck-eyebrow-num">03</span>
+            <span className="ck-eyebrow-line" />
+            <span>PORTALS</span>
+          </div>
+
+          <h2 className="ck-h2" style={{ marginBottom: '2.25rem' }}>
+            One platform.
+            <br />
+            Three dedicated roles.
+          </h2>
+
+          <div className="ck-portal-wrap">
+            <div className="ck-bento-3">
+              {[
+                {
+                  title: 'Students',
+                  desc: 'Take assigned exams, practice privately with AI, and inspect full scorecards.',
+                  cta: 'Open student portal',
+                  to: '/login/student',
+                },
+                {
+                  title: 'Educators',
+                  desc: 'Create tests in a 4-step wizard, schedule windows, and audit proctoring logs.',
+                  cta: 'Open teacher console',
+                  to: '/login/teacher',
+                },
+                {
+                  title: 'Admins',
+                  desc: 'Approve student and faculty registrations and export institutional rosters.',
+                  cta: 'Open admin console',
+                  to: '/login/admin',
+                },
+              ].map((p) => (
+                <div key={p.title} className="ck-portal-card">
+                  <div>
+                    <h3 style={{ fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.85rem', fontWeight: 400, color: '#0D1110', marginBottom: '0.45rem' }}>
+                      {p.title}
+                    </h3>
+                    <p style={{ fontSize: '0.89rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
+                      {p.desc}
+                    </p>
+                  </div>
+                  <Link to={p.to} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.87rem', fontWeight: 600, color: '#0D7A5F', textDecoration: 'none' }}>
+                    {p.cta} <ArrowRight size={14} />
+                  </Link>
+                </div>
+              ))}
+            </div>
+
+            <div className="ck-portal-card-emerald">
+              <div>
+                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#B7F0DC', letterSpacing: '0.09em', marginBottom: '0.5rem' }}>
+                  INCLUDED FOR LEARNERS
+                </div>
+                <h3 className="ck-serif" style={{ fontSize: 'clamp(1.85rem, 3vw, 2.5rem)', color: '#FFFFFF', lineHeight: 1.05, marginBottom: '0.45rem' }}>
+                  Cracko Practice Studio.
+                </h3>
+                <p style={{ fontSize: '0.94rem', color: 'rgba(255,255,255,0.82)', margin: 0, maxWidth: '46ch' }}>
+                  Generate custom tests on any topic with instant grading and step-by-step explanations.
+                </p>
+              </div>
+              <Link to="/signup/student" className="ck-btn ck-btn-white ck-btn-lg">
+                Create student account <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          04 ─── FAQ
+          ================================================================ */}
+      <section id="faq" className="ck-section" style={{ paddingTop: '2.5rem' }}>
+        <div className="ck-wrap ck-faq-grid">
+          <div>
+            <div className="ck-eyebrow">
+              <span className="ck-eyebrow-num">04</span>
+              <span className="ck-eyebrow-line" />
+              <span>FAQ</span>
+            </div>
+            <h2 className="ck-h2" style={{ marginBottom: '1rem' }}>
+              Frequently
+              <br />
+              asked questions
+            </h2>
+            <Link to="/signup/student" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: '#0D7A5F', textDecoration: 'none' }}>
+              Get started with Cracko <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.72)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+              border: '1px solid rgba(255, 255, 255, 0.86)',
+              borderRadius: '22px',
+              padding: '0.25rem 1.65rem',
+              boxShadow: '0 14px 36px -22px rgba(13, 17, 16, 0.14)',
+            }}
+          >
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} className="ck-faq-row">
+                  <button
+                    type="button"
+                    className="ck-faq-btn"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    aria-expanded={isOpen}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'baseline', gap: '1rem' }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.74rem', color: '#8A9491' }}>
+                        0{idx + 1}
+                      </span>
+                      <span>{item.q}</span>
+                    </span>
+                    <span className="ck-faq-plus">
+                      {isOpen ? <Minus size={14} /> : <Plus size={14} />}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <p style={{ padding: '0 0 1.3rem 2.25rem', fontSize: '0.92rem', lineHeight: 1.65, color: '#5A6260', margin: 0 }}>
+                      {item.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          CLOSING CTA — Echoes Hero Atmospheric Horizon
+          ================================================================ */}
+      <section className="ck-closing">
+        <div className="ck-wrap" style={{ position: 'relative', zIndex: 2 }}>
+          <h2 className="ck-serif" style={{ fontSize: 'clamp(2.65rem, 5vw, 4.15rem)', lineHeight: 1.0, color: '#0D1110', marginBottom: '1rem' }}>
+            Give every exam
+            <br />
+            calm clarity.
+          </h2>
+          <p style={{ fontSize: '1rem', color: '#4B5552', maxWidth: '46ch', margin: '0 auto 2rem' }}>
+            Sign in as a student to practice right away, or open the educator console to publish your next assessment.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '0.85rem' }}>
+            <Link to="/signup/student" className="ck-btn ck-btn-emerald ck-btn-lg">
+              Create student account <ArrowRight size={15} />
+            </Link>
+            <Link to="/signup/teacher" className="ck-btn ck-btn-text ck-btn-lg">
+              Register as educator <ArrowRight size={15} />
+            </Link>
           </div>
         </div>
       </section>
 
       <Footer />
+      </div>
     </div>
   );
 }

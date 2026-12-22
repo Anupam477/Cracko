@@ -20,7 +20,7 @@ export default function StudentSidebar({ currentTab, onSelectTab }) {
               <path d="M6 12v5c3 3 9 3 12 0v-5" />
             </svg>
           </div>
-          <span className="student-logo-text">ExamAI</span>
+          <span className="student-logo-text">Cracko</span>
         </Link>
 
         {/* OVERVIEW Group */}

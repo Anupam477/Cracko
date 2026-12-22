@@ -502,7 +502,7 @@ export async function mockLoginApi(role, credentials) {
     fullName: 'Institutional Administrator',
     roleTitle: 'System Administrator',
     department: 'Administration',
-    college: 'ExamAI Central Administration',
+    college: 'Cracko Central Administration',
     token: `fake-jwt-token-examai-admin-${Date.now()}`,
     authenticatedAt: new Date().toISOString(),
     status: 'approved',

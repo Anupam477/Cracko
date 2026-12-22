@@ -62,7 +62,7 @@ export default function NotFound() {
             marginBottom: '2rem',
           }}
         >
-          The page or portal route you requested does not exist or has been relocated within the ExamAI platform.
+          The page or portal route you requested does not exist or has been relocated within the Cracko platform.
         </p>
 
         <Link to="/" style={{ textDecoration: 'none' }}>

@@ -23,7 +23,7 @@ from routers.proctoring import router as proctoring_router
 init_db()
 
 app = FastAPI(
-    title="ExamAI — Intelligent Examination Platform API",
+    title="Cracko — AI-Powered Exam Preparation & Assessment API",
     description="Enterprise-grade online examination platform with Gemini AI question generation, automated MediaPipe proctoring & evaluation audit registry.",
     version="2.0.0",
 )
@@ -54,7 +54,7 @@ app.include_router(proctoring_router)
 @app.get("/")
 def root():
     return {
-        "platform": "ExamAI Intelligent Examination Platform",
+        "platform": "Cracko — AI-Powered Exam Preparation & Assessment Platform",
         "version": "2.0.0",
         "status": "online",
         "docs": "/docs",

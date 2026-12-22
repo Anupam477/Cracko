@@ -1,120 +1,68 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import CrackoLogo from './CrackoLogo';
 
 /**
- * Simple Footer Component for ExamAI
+ * Calm airy Cracko Footer
  */
 export default function Footer() {
   return (
     <footer
       style={{
-        backgroundColor: '#FFFFFF',
-        borderTop: '1px solid #E1E6EE',
+        backgroundColor: 'rgba(250, 253, 252, 0.78)',
+        backdropFilter: 'blur(14px)',
+        WebkitBackdropFilter: 'blur(14px)',
+        borderTop: '1px solid rgba(13, 17, 16, 0.08)',
+        padding: '4rem 0 2.25rem',
         marginTop: 'auto',
-        padding: '3rem 0 2.5rem',
       }}
     >
-      <div className="container">
+      <div className="ck-wrap">
         <div
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '2rem',
-            paddingBottom: '2rem',
-            borderBottom: '1px solid #E1E6EE',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+            gap: '2.25rem',
+            paddingBottom: '2.75rem',
+            borderBottom: '1px solid #E6ECE9',
           }}
         >
-          <div style={{ maxWidth: '340px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem' }}>
-              <div
-                style={{
-                  width: '28px',
-                  height: '28px',
-                  borderRadius: '6px',
-                  backgroundColor: '#0B1B33',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FFFFFF',
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-                </svg>
-              </div>
-              <span
-                style={{
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: '1.25rem',
-                  fontWeight: 700,
-                  color: '#0B1B33',
-                }}
-              >
-                ExamAI
-              </span>
-            </div>
-            <p style={{ fontSize: '0.875rem', color: '#5F6B7D', lineHeight: 1.5 }}>
-              The intelligent way to run online examinations with verified server-side integrity and automated AI proctoring.
+          <div style={{ maxWidth: '280px' }}>
+            <Link to="/" style={{ textDecoration: 'none', display: 'inline-block', marginBottom: '0.85rem' }}>
+              <CrackoLogo size={28} />
+            </Link>
+            <p style={{ fontSize: '0.86rem', color: '#5E6865', lineHeight: 1.55, margin: 0 }}>
+              Every exam, fairly marked.
+              <br />
+              AI preparation, proctoring, and OCR in one calm workspace.
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3rem' }}>
-            <div>
-              <p
-                style={{
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  color: '#14233C',
-                  marginBottom: '0.75rem',
-                }}
-              >
-                Portal access
-              </p>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <li>
-                  <Link to="/login/student" target="_blank" rel="noreferrer" style={{ fontSize: '0.875rem', color: '#5F6B7D', textDecoration: 'none' }}>
-                    Student portal
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/login/teacher" target="_blank" rel="noreferrer" style={{ fontSize: '0.875rem', color: '#5F6B7D', textDecoration: 'none' }}>
-                    Teacher portal
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/login/admin" target="_blank" rel="noreferrer" style={{ fontSize: '0.875rem', color: '#5F6B7D', textDecoration: 'none' }}>
-                    Admin console
-                  </Link>
-                </li>
-              </ul>
-            </div>
+          <div>
+            <p style={{ fontSize: '0.78rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.8rem' }}>Product</p>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.85rem' }}>
+              <li><a href="#integrity" style={{ color: '#5E6865' }}>Exam integrity</a></li>
+              <li><a href="#features" style={{ color: '#5E6865' }}>Grading &amp; OCR</a></li>
+              <li><a href="#portals" style={{ color: '#5E6865' }}>Portals</a></li>
+              <li><a href="#faq" style={{ color: '#5E6865' }}>FAQ</a></li>
+            </ul>
+          </div>
 
-            <div>
-              <p
-                style={{
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  color: '#14233C',
-                  marginBottom: '0.75rem',
-                }}
-              >
-                Integrity & Security
-              </p>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <li style={{ fontSize: '0.875rem', color: '#5F6B7D' }}>
-                  Server-side audit logging
-                </li>
-                <li style={{ fontSize: '0.875rem', color: '#5F6B7D' }}>
-                  MediaPipe vision engine
-                </li>
-                <li style={{ fontSize: '0.875rem', color: '#5F6B7D' }}>
-                  Gemini question model
-                </li>
-              </ul>
-            </div>
+          <div>
+            <p style={{ fontSize: '0.78rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.8rem' }}>Portals</p>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.85rem' }}>
+              <li><Link to="/login/student" style={{ color: '#5E6865' }}>Student portal</Link></li>
+              <li><Link to="/login/teacher" style={{ color: '#5E6865' }}>Teacher console</Link></li>
+              <li><Link to="/login/admin" style={{ color: '#5E6865' }}>Admin console</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <p style={{ fontSize: '0.78rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.8rem' }}>Accounts</p>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.85rem' }}>
+              <li><Link to="/signup/student" style={{ color: '#5E6865' }}>Student signup</Link></li>
+              <li><Link to="/signup/teacher" style={{ color: '#5E6865' }}>Educator signup</Link></li>
+            </ul>
           </div>
         </div>
 
@@ -125,15 +73,15 @@ export default function Footer() {
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '1rem',
+            gap: '0.75rem',
+            fontSize: '0.8rem',
+            color: '#6E7875',
           }}
         >
-          <p style={{ fontSize: '0.8125rem', color: '#5F6B7D', margin: 0 }}>
-            © 2026 ExamAI Inc. All rights reserved. Built for secure institutional assessment.
-          </p>
-          <p style={{ fontSize: '0.8125rem', color: '#5F6B7D', margin: 0 }}>
-            Milestone 2 • Authentication Module
-          </p>
+          <span>© 2026 Cracko. All rights reserved.</span>
+          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.72rem' }}>
+            CRACKO PLATFORM
+          </span>
         </div>
       </div>
     </footer>

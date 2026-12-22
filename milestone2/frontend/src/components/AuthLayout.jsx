@@ -57,13 +57,17 @@ export default function AuthLayout({
         className="auth-left-panel"
         style={{
           width: '44%',
-          backgroundColor: '#0B1B33',
-          color: '#FFFFFF',
-          padding: '3.5rem 3.5rem 3rem',
+          backgroundColor: '#E2EEEA',
+          backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 60%, rgba(255,255,255,0.55) 100%), url(/cracko-hero-bg.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center bottom',
+          color: '#0D1110',
+          padding: '3.25rem 3.25rem 2.75rem',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           position: 'relative',
+          borderRight: '1px solid rgba(13, 17, 16, 0.08)',
         }}
       >
         <div>
@@ -76,81 +80,98 @@ export default function AuthLayout({
                 alignItems: 'center',
                 gap: '10px',
                 textDecoration: 'none',
-                color: '#FFFFFF',
+                color: '#0D1110',
               }}
-              aria-label="Back to ExamAI home"
+              aria-label="Back to Cracko home"
             >
               <div
                 style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '8px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(201, 209, 220, 0.25)',
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '10px',
+                  background: 'linear-gradient(180deg, #16A37D 0%, #0A7157 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(10, 113, 87, 0.25)',
                 }}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9DB6F5" strokeWidth="2.2">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                <svg width="21" height="21" viewBox="0 0 64 64" fill="none">
+                  <path d="M40.5 19C37.3 16.3 33.1 15 28.5 15.6C20.4 16.6 14.5 23.5 14.5 32C14.5 40.5 20.4 47.4 28.5 48.4C33.1 49 37.3 47.7 40.5 45" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round"/>
+                  <path d="M35 23.5L46 32L35 40.5" stroke="#D6F5EA" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </div>
               <span
                 style={{
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: '1.45rem',
-                  fontWeight: 700,
-                  letterSpacing: '-0.02em',
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: '1.22rem',
+                  fontWeight: 600,
+                  letterSpacing: '-0.03em',
                 }}
               >
-                ExamAI
+                Cracko
               </span>
             </Link>
 
-            <Badge variant="ai">AI-powered</Badge>
+            <span
+              style={{
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: '0.68rem',
+                fontWeight: 600,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                color: '#0A7157',
+                backgroundColor: 'rgba(255,255,255,0.72)',
+                border: '1px solid rgba(10, 113, 87, 0.2)',
+                padding: '4px 10px',
+                borderRadius: '9999px',
+              }}
+            >
+              AI-powered
+            </span>
           </div>
 
           {/* Platform Tagline & Context */}
           <div style={{ marginBottom: '2.5rem' }}>
             <h1
               style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: '2.1rem',
-                color: '#FFFFFF',
-                lineHeight: 1.25,
+                fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif",
+                fontSize: 'clamp(2.35rem, 3.4vw, 3rem)',
+                color: '#0D1110',
+                lineHeight: 1.08,
                 marginBottom: '1rem',
-                fontWeight: 600,
+                fontWeight: 400,
+                letterSpacing: '0.005em',
               }}
             >
-              The intelligent way to run online examinations
+              Every exam,
+              <br />
+              fairly marked.
             </h1>
             <p
               style={{
-                fontSize: '0.9375rem',
-                color: '#C9D1DC',
-                lineHeight: 1.6,
-                maxWidth: '46ch',
+                fontSize: '0.94rem',
+                color: '#4B5552',
+                lineHeight: 1.62,
+                maxWidth: '42ch',
               }}
             >
-              Enterprise-grade proctoring, AI question synthesis, and verified assessment fidelity for modern academic institutions.
+              Local MediaPipe proctoring, handwriting OCR evaluation, and AI-assisted assessments in one calm workspace.
             </p>
           </div>
 
-          {/* Thin Platinum Line */}
+          {/* Thin Divider */}
           <div
             style={{
               height: '1px',
-              backgroundColor: '#C9D1DC',
-              opacity: 0.35,
+              backgroundColor: 'rgba(13, 17, 16, 0.12)',
               width: '100%',
-              marginBottom: '2.5rem',
+              marginBottom: '2rem',
             }}
           />
 
           {/* Trust Points */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {trustPoints.map((point, index) => (
               <div key={index} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                 <div
@@ -158,7 +179,7 @@ export default function AuthLayout({
                     width: '20px',
                     height: '20px',
                     borderRadius: '50%',
-                    backgroundColor: 'rgba(157, 182, 245, 0.15)',
+                    backgroundColor: '#0D7A5F',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -166,7 +187,7 @@ export default function AuthLayout({
                     marginTop: '2px',
                   }}
                 >
-                  <svg width="12" height="12" viewBox="0 0 20 20" fill="#9DB6F5">
+                  <svg width="11" height="11" viewBox="0 0 20 20" fill="#FFFFFF">
                     <path
                       fillRule="evenodd"
                       d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -180,8 +201,8 @@ export default function AuthLayout({
                       fontSize: '0.875rem',
                       fontFamily: 'var(--font-body)',
                       fontWeight: 600,
-                      color: '#FFFFFF',
-                      marginBottom: '0.2rem',
+                      color: '#0D1110',
+                      marginBottom: '0.18rem',
                     }}
                   >
                     {point.title}
@@ -189,7 +210,7 @@ export default function AuthLayout({
                   <p
                     style={{
                       fontSize: '0.8125rem',
-                      color: '#C9D1DC',
+                      color: '#5A6260',
                       lineHeight: 1.45,
                       margin: 0,
                     }}
@@ -204,8 +225,8 @@ export default function AuthLayout({
 
         {/* Bottom subtle note */}
         <div style={{ paddingTop: '2rem' }}>
-          <p style={{ fontSize: '0.75rem', color: '#C9D1DC', opacity: 0.8, margin: 0 }}>
-            Active environment: ExamAI Institutional Cluster v2.4
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#5A6260', margin: 0 }}>
+            Cracko Platform
           </p>
         </div>
       </aside>

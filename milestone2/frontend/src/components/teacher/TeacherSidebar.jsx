@@ -17,7 +17,7 @@ export default function TeacherSidebar({ currentTab, onSelectTab }) {
               <path d="M6 12v5c3 3 9 3 12 0v-5" />
             </svg>
           </div>
-          <span className="teacher-logo-text">ExamAI</span>
+          <span className="teacher-logo-text">Cracko</span>
         </Link>
 
         {/* OVERVIEW Section */}

@@ -19,7 +19,7 @@ export default function TeacherHeader({ theme, onToggleTheme, activeUser }) {
     <header className="teacher-header">
       <div className="teacher-header-left">
         <span style={{ fontSize: '0.84375rem', color: 'var(--tp-text-muted)' }}>
-          Educator Console &bull; <strong style={{ color: 'var(--tp-text-primary)' }}>ExamAI Studio</strong>
+          Educator Console &bull; <strong style={{ color: 'var(--tp-text-primary)' }}>Cracko Studio</strong>
         </span>
       </div>
 

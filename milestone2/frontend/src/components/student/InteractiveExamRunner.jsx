@@ -1746,7 +1746,7 @@ export default function InteractiveExamRunner({
               <path d="M6 12v5c3 3 9 3 12 0v-5" />
             </svg>
           </div>
-          <span className="er-logo-text">ExamAI</span>
+          <span className="er-logo-text">Cracko</span>
 
           <div className="er-title-block">
             <span className="er-test-title" style={{ textTransform: 'capitalize' }}>

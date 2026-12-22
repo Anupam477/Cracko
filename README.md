@@ -1,12 +1,12 @@
-# ExamAI - AI-Powered Intelligent Examination Platform
+# Cracko — AI-Powered Exam Preparation & Assessment Platform
 
-An end-to-end, modern examination platform designed for universities, schools, and enterprise hiring. ExamAI combines **real-time browser-based AI proctoring**, **generative question synthesis**, and **automated multimodal evaluation** into a clean, unified system.
+An end-to-end, modern examination platform designed for universities, schools, and learners. Cracko combines **real-time browser-based AI proctoring**, **generative question synthesis**, and **automated multimodal evaluation** into a clean, unified system.
 
 ---
 
 ## 🚀 Overview
 
-Traditional online examinations struggle with academic dishonesty, manual question authoring overhead, and slow grading. **ExamAI** solves these problems with:
+Traditional online examinations struggle with academic dishonesty, manual question authoring overhead, and slow grading. **Cracko** solves these problems with:
 - **Zero-Install Edge AI Proctoring:** Real-time gaze tracking and anti-cheating monitoring running directly in the candidate's browser with zero video streaming to servers.
 - **Generative Assessment Engine:** Instant, syllabus-aligned test creation powered by Gemini & OpenAI LLMs.
 - **Multimodal Evaluation:** Automated grading for Multiple Choice Questions (MCQs), descriptive written answers, and handwritten solution sheets via OCR.
@@ -42,7 +42,7 @@ Traditional online examinations struggle with academic dishonesty, manual questi
 ## 🏗️ Project Architecture
 
 ```
-ExamAI/
+Cracko/
 │
 ├── frontend/                       # React 18 + Vite Modern Client
 │   ├── src/

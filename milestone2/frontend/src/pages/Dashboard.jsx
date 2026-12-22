@@ -359,7 +359,7 @@ export default function Dashboard() {
                 </svg>
               </div>
               <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700, color: '#FFFFFF' }}>
-                ExamAI
+                Cracko
               </span>
             </Link>
             <Badge variant="student">
@@ -1243,7 +1243,7 @@ export default function Dashboard() {
                   marginBottom: '0.5rem',
                 }}
               >
-                {roleTitles[role] || 'ExamAI Dashboard'}
+                {roleTitles[role] || 'Cracko Dashboard'}
               </h1>
 
               <p style={{ fontSize: '1rem', color: '#5F6B7D', lineHeight: 1.6, marginBottom: '2rem' }}>

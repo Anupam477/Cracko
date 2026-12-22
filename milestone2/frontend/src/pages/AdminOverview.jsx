@@ -168,7 +168,7 @@ export default function AdminOverview() {
                 </svg>
               </div>
               <div>
-                <span className="admin-brand-text">ExamAI</span>
+                <span className="admin-brand-text">Cracko</span>
                 <span className="admin-brand-badge">ADMIN</span>
               </div>
             </Link>
@@ -348,7 +348,7 @@ export default function AdminOverview() {
               Platform overview
             </h1>
             <p style={{ fontSize: '0.9rem', color: isDark ? '#94A3B8' : '#5F6B7D', margin: 0 }}>
-              Review signups and keep track of activity across ExamAI.
+              Review signups and keep track of activity across Cracko.
             </p>
           </div>
 

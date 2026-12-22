@@ -333,7 +333,7 @@ export default function Login({ roleOverride }) {
                 </svg>
               </div>
               <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700, color: '#0B1B33' }}>
-                ExamAI
+                Cracko
               </span>
             </div>
             <Badge variant={isApproved ? 'success' : isRejected ? 'danger' : (role === 'teacher' ? 'teacher' : 'student')}>
