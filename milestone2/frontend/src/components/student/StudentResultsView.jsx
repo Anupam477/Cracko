@@ -344,11 +344,11 @@ export default function StudentResultsView({ candidateUser, onNavigateTab }) {
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '12px',
-                  border: isSelected ? '2px solid #4F46E5' : '1px solid var(--sp-border)',
+                  border: isSelected ? '2px solid #0D7A5F' : '1px solid var(--sp-border)',
                   backgroundColor: isSelected ? 'var(--sp-brand-light)' : 'var(--sp-surface)',
                   cursor: 'pointer',
                   transition: 'all 150ms ease',
-                  boxShadow: isSelected ? '0 4px 12px rgba(79, 70, 229, 0.15)' : 'var(--sp-shadow-card)',
+                  boxShadow: isSelected ? '0 4px 14px rgba(13, 122, 95, 0.16)' : 'var(--sp-shadow-card)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '8px',
@@ -365,8 +365,8 @@ export default function StudentResultsView({ candidateUser, onNavigateTab }) {
                       fontWeight: 700,
                       padding: '2px 8px',
                       borderRadius: '6px',
-                      backgroundColor: test.type === 'academic' ? '#EEF2FF' : '#F3E8FF',
-                      color: test.type === 'academic' ? '#4F46E5' : '#7E22CE',
+                      backgroundColor: test.type === 'academic' ? '#E3F2EC' : '#F0FDF4',
+                      color: test.type === 'academic' ? '#0D7A5F' : '#0A614B',
                     }}
                   >
                     {test.type === 'academic' ? 'PROCTORED EXAM' : 'AI PRACTICE'}
@@ -425,7 +425,7 @@ export default function StudentResultsView({ candidateUser, onNavigateTab }) {
                 cx="45"
                 cy="45"
                 r={radius}
-                stroke={isPassing ? '#10B981' : '#6366F1'}
+                stroke={isPassing ? '#10B981' : '#0D7A5F'}
                 strokeWidth="7"
                 fill="none"
                 strokeDasharray={circumference}

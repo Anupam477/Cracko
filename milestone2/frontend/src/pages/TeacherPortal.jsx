@@ -12,6 +12,8 @@ import TeacherSubmissionsView from '../components/teacher/TeacherSubmissionsView
 import {
   INITIAL_TEACHER_TESTS,
   saveOrUpdateTeacherTest,
+  getStoredTeacherTests,
+  getAllSubmissions,
   getActiveSession,
 } from '../utils/mockApi';
 import '../styles/teacher.css';
@@ -25,6 +27,8 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [theme, setTheme] = useState('light');
   const [toastMessage, setToastMessage] = useState(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // Active educator session state
   const [session, setSession] = useState(() => getActiveSession('teacher') || getActiveSession());
@@ -55,13 +59,42 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
 
   const activeUser = {
     id: session?.id || '',
-    email: session?.email || '',
+    email: session?.email || 'faculty@cracko.edu',
     name: teacherName,
     fullName: teacherName,
+    role: 'teacher',
     roleTitle: teacherRole,
     department: session?.department || 'Computer Science',
+    college: session?.college || 'Cracko Partner Institution',
     initials: teacherInitials,
   };
+
+  const teacherNotifications = React.useMemo(() => {
+    const items = [];
+    try {
+      const subs = getAllSubmissions();
+      subs.slice(0, 3).forEach((s) => {
+        items.push({
+          id: `tsub-${s.id}`,
+          title: `Submission: ${s.studentName || 'Student'}`,
+          detail: `${s.testTitle || 'Assessment'} • ${s.percentage ?? 0}%`,
+          time: 'New',
+        });
+      });
+      const published = getStoredTeacherTests().filter((t) => t.status === 'published');
+      if (published.length > 0) {
+        items.push({
+          id: 'pub-count',
+          title: `${published.length} published test${published.length > 1 ? 's' : ''}`,
+          detail: 'Active for assigned student cohorts',
+          time: 'Live',
+        });
+      }
+    } catch {
+      // ignore storage failure
+    }
+    return items;
+  }, []);
 
   // Clean blank test blueprint helper
   const createBlankTest = () => ({
@@ -151,6 +184,10 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
       {/* Left Sidebar */}
       <TeacherSidebar
         currentTab={currentTab}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
         onSelectTab={(tab) => {
           if (tab === 'create-test') {
             handleCreateNewTest();
@@ -167,6 +204,9 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
           theme={theme}
           onToggleTheme={toggleTheme}
           activeUser={activeUser}
+          currentTab={currentTab}
+          onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+          notifications={teacherNotifications}
         />
 
         {/* Dynamic Toast Feedback */}
@@ -176,13 +216,13 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
               position: 'fixed',
               top: '75px',
               right: '24px',
-              backgroundColor: '#1E6B52',
+              backgroundColor: '#0D7A5F',
               color: '#FFFFFF',
               padding: '0.75rem 1.25rem',
-              borderRadius: '8px',
+              borderRadius: '10px',
               fontSize: '0.84375rem',
               fontWeight: 600,
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+              boxShadow: '0 8px 24px rgba(13, 122, 95, 0.28)',
               zIndex: 9999,
               display: 'flex',
               alignItems: 'center',

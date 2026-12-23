@@ -1323,8 +1323,8 @@ export default function StepQuestions({ formData, onChange, onNext, onBack, onDi
                           style={{
                             fontSize: '0.7rem',
                             fontWeight: 600,
-                            color: '#6366F1',
-                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            color: '#0D7A5F',
+                            backgroundColor: 'rgba(13, 122, 95, 0.12)',
                             padding: '2px 8px',
                             borderRadius: '4px',
                           }}

@@ -6,7 +6,13 @@ import StudentPracticeView from '../components/student/StudentPracticeView';
 import StudentDashboardView from '../components/student/StudentDashboardView';
 import StudentTestsView from '../components/student/StudentTestsView';
 import StudentResultsView from '../components/student/StudentResultsView';
-import { getActiveSession, getStoredUsers } from '../utils/mockApi';
+import {
+  getActiveSession,
+  getStoredUsers,
+  getStoredTeacherTests,
+  getStudentSubmissions,
+  isStudentAssignedToTest,
+} from '../utils/mockApi';
 import '../styles/student.css';
 
 /**
@@ -19,6 +25,8 @@ export default function StudentPortal({ initialView = 'practice' }) {
   const [currentTab, setCurrentTab] = useState(initialView);
   const [theme, setTheme] = useState('light');
   const [toastMessage, setToastMessage] = useState(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // Sync initialView when route changes
   useEffect(() => {
@@ -100,10 +108,43 @@ export default function StudentPortal({ initialView = 'practice' }) {
 
     return {
       name: rawName,
-      email: candidateUser.email || 'teststudent@gmail.com',
+      email: candidateUser.email || 'student@cracko.edu',
+      department: candidateUser.department || 'Computer Science',
+      college: candidateUser.college || 'Cracko Partner Institution',
+      identifier: candidateUser.identifier || 'STU-DEMO',
+      role: 'student',
       roleTitle: 'Student',
       initials: inits,
     };
+  }, [candidateUser]);
+
+  const studentNotifications = React.useMemo(() => {
+    const items = [];
+    try {
+      const assigned = getStoredTeacherTests().filter(
+        (t) => t.status === 'published' && isStudentAssignedToTest(t, candidateUser)
+      );
+      assigned.slice(0, 3).forEach((t) => {
+        items.push({
+          id: `test-${t.id}`,
+          title: `Exam ready: ${t.title}`,
+          detail: `${t.duration || 30}m • Code ${t.code}`,
+          time: t.subject || 'Assigned',
+        });
+      });
+      const subs = getStudentSubmissions(candidateUser);
+      subs.slice(0, 2).forEach((s) => {
+        items.push({
+          id: `sub-${s.id}`,
+          title: `Scorecard recorded (${s.percentage ?? 0}%)`,
+          detail: s.testTitle || 'Completed assessment',
+          time: 'Graded',
+        });
+      });
+    } catch {
+      // ignore storage read issues
+    }
+    return items;
   }, [candidateUser]);
 
   const toggleTheme = () => {
@@ -118,7 +159,14 @@ export default function StudentPortal({ initialView = 'practice' }) {
   return (
     <div className="student-layout" data-student-theme={theme}>
       {/* Left Navigation Sidebar */}
-      <StudentSidebar currentTab={currentTab} onSelectTab={setCurrentTab} />
+      <StudentSidebar
+        currentTab={currentTab}
+        onSelectTab={setCurrentTab}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
+      />
 
       {/* Main Learning & Examination Workspace */}
       <div className="student-main">
@@ -128,6 +176,8 @@ export default function StudentPortal({ initialView = 'practice' }) {
           onToggleTheme={toggleTheme}
           activeUser={activeHeaderUser}
           currentTab={currentTab}
+          onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+          notifications={studentNotifications}
         />
 
         {/* Dynamic Toast Feedback */}
@@ -137,13 +187,13 @@ export default function StudentPortal({ initialView = 'practice' }) {
               position: 'fixed',
               top: '75px',
               right: '24px',
-              backgroundColor: '#4338CA',
+              backgroundColor: '#0D7A5F',
               color: '#FFFFFF',
               padding: '0.75rem 1.25rem',
-              borderRadius: '8px',
+              borderRadius: '10px',
               fontSize: '0.84375rem',
               fontWeight: 600,
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
+              boxShadow: '0 8px 24px rgba(13, 122, 95, 0.28)',
               zIndex: 9999,
               display: 'flex',
               alignItems: 'center',

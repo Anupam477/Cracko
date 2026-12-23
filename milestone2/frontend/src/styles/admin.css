@@ -4,29 +4,29 @@
    ========================================================================== */
 
 :root {
-  --adm-bg: #F8FAFD;
+  --adm-bg: #F5F8F6;
   --adm-surface: #FFFFFF;
-  --adm-surface-alt: #FAFCFF;
-  --adm-surface-hover: #F9FBFE;
-  --adm-text: #14233C;
-  --adm-text-muted: #64748B;
-  --adm-border: #E2E8F0;
-  --adm-border-light: #F1F5F9;
-  --adm-sidebar-bg: #0B1B33;
+  --adm-surface-alt: #F7FAF8;
+  --adm-surface-hover: #F0F6F3;
+  --adm-text: #0D1110;
+  --adm-text-muted: #5A6260;
+  --adm-border: #E2E8E5;
+  --adm-border-light: #EEF2F0;
+  --adm-sidebar-bg: #111917;
   --adm-card-shadow: 0 2px 8px rgba(11, 27, 51, 0.04);
 }
 
 /* Dark Theme Overrides */
 [data-admin-theme="dark"] {
-  --adm-bg: #070D18;
-  --adm-surface: #0E1726;
-  --adm-surface-alt: #131E31;
-  --adm-surface-hover: #18263E;
+  --adm-bg: #0A100E;
+  --adm-surface: #121A17;
+  --adm-surface-alt: #18231F;
+  --adm-surface-hover: #1F2D28;
   --adm-text: #F1F5F9;
   --adm-text-muted: #94A3B8;
   --adm-border: rgba(255, 255, 255, 0.09);
   --adm-border-light: rgba(255, 255, 255, 0.05);
-  --adm-sidebar-bg: #050A14;
+  --adm-sidebar-bg: #090E0C;
   --adm-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
@@ -74,15 +74,15 @@
   width: 30px;
   height: 30px;
   border-radius: 6px;
-  background: linear-gradient(135deg, #2D5BD0 0%, #173887 100%);
+  background: linear-gradient(135deg, #0D7A5F 0%, #08523F 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(45, 91, 208, 0.35);
+  box-shadow: 0 2px 8px rgba(13, 122, 95, 0.35);
 }
 
 .admin-brand-text {
-  font-family: var(--font-heading, 'Playfair Display', serif);
+  font-family: var(--font-heading, 'Embolism Spark', serif);
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -93,9 +93,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  background: rgba(45, 91, 208, 0.25);
-  color: #9DB6F5;
-  border: 1px solid rgba(157, 182, 245, 0.3);
+  background: rgba(13, 122, 95, 0.25);
+  color: #6EE7B7;
+  border: 1px solid rgba(110, 231, 183, 0.3);
   padding: 1px 5px;
   border-radius: 3px;
   margin-left: 2px;
@@ -138,10 +138,10 @@
 }
 
 .admin-nav-item.active {
-  background: #2D5BD0;
+  background: #0D7A5F;
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 2px 10px rgba(45, 91, 208, 0.3);
+  box-shadow: 0 2px 10px rgba(13, 122, 95, 0.3);
 }
 
 .admin-nav-icon {
@@ -176,9 +176,9 @@
   width: 30px;
   height: 30px;
   border-radius: 6px;
-  background: #1E314F;
+  background: #1D2B27;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #9DB6F5;
+  color: #6EE7B7;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -242,7 +242,7 @@
 }
 
 .admin-breadcrumbs a:hover {
-  color: #2D5BD0;
+  color: #0D7A5F;
 }
 
 .admin-breadcrumbs-separator {
@@ -337,12 +337,12 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #2D5BD0;
+  color: #0D7A5F;
   margin-bottom: 0.2rem;
 }
 
 .admin-header-title {
-  font-family: var(--font-heading, 'Playfair Display', serif);
+  font-family: var(--font-heading, 'Embolism Spark', serif);
   font-size: 1.45rem;
   font-weight: 700;
   color: var(--adm-text);
@@ -404,7 +404,7 @@
 }
 
 .admin-stat-card.stat-students::before {
-  background: #2D5BD0;
+  background: #0D7A5F;
 }
 
 .admin-stat-card.stat-teachers::before {
@@ -423,7 +423,7 @@
 }
 
 .admin-stat-value {
-  font-family: var(--font-heading, 'Playfair Display', serif);
+  font-family: var(--font-heading, 'Embolism Spark', serif);
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--adm-text);
@@ -513,7 +513,7 @@
 }
 
 .admin-tab-btn.active .admin-tab-count {
-  background: #0B1B33;
+  background: #0D1110;
   color: #FFFFFF;
 }
 
@@ -560,8 +560,8 @@
 }
 
 .admin-search-input:focus {
-  border-color: #2D5BD0;
-  box-shadow: 0 0 0 2.5px rgba(45, 91, 208, 0.12);
+  border-color: #0D7A5F;
+  box-shadow: 0 0 0 2.5px rgba(13, 122, 95, 0.12);
 }
 
 .admin-search-kbd {
@@ -599,8 +599,8 @@
 }
 
 .admin-select:focus {
-  border-color: #2D5BD0;
-  box-shadow: 0 0 0 2.5px rgba(45, 91, 208, 0.12);
+  border-color: #0D7A5F;
+  box-shadow: 0 0 0 2.5px rgba(13, 122, 95, 0.12);
 }
 
 /* Active Filter Tag Chips */
@@ -645,7 +645,7 @@
 
 /* Bulk Actions Bar */
 .admin-bulk-bar {
-  background: #0B1B33;
+  background: #0D1110;
   color: #FFFFFF;
   padding: 0.6rem 1.1rem;
   display: flex;
@@ -668,7 +668,7 @@
 }
 
 .admin-bulk-badge {
-  background: #2D5BD0;
+  background: #0D7A5F;
   color: #FFFFFF;
   font-weight: 700;
   font-size: 0.7rem;
@@ -715,7 +715,7 @@
 }
 
 .th-sortable:hover {
-  color: #2D5BD0;
+  color: #0D7A5F;
 }
 
 .admin-table td {
@@ -731,7 +731,7 @@
 }
 
 .admin-table tr.row-selected td {
-  background: rgba(45, 91, 208, 0.07);
+  background: rgba(13, 122, 95, 0.07);
 }
 
 /* Candidate Identity Column */
@@ -932,7 +932,7 @@
 }
 
 .switch-toggle input:checked + .switch-slider {
-  background-color: #2D5BD0;
+  background-color: #0D7A5F;
 }
 
 .switch-toggle input:checked + .switch-slider:before {
@@ -1052,15 +1052,15 @@
 }
 
 .adm-page-btn:hover:not(:disabled) {
-  background: #2D5BD0;
+  background: #0D7A5F;
   color: #FFFFFF;
-  border-color: #2D5BD0;
+  border-color: #0D7A5F;
 }
 
 .adm-page-btn.active {
-  background: #2D5BD0;
+  background: #0D7A5F;
   color: #FFFFFF;
-  border-color: #2D5BD0;
+  border-color: #0D7A5F;
 }
 
 .adm-page-btn:disabled {
@@ -1117,7 +1117,7 @@
 }
 
 .modal-title {
-  font-family: var(--font-heading, 'Playfair Display', serif);
+  font-family: var(--font-heading, 'Embolism Spark', serif);
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--adm-text);
@@ -1245,8 +1245,8 @@
 }
 
 .drawer-tab.active {
-  color: #2D5BD0;
-  border-bottom-color: #2D5BD0;
+  color: #0D7A5F;
+  border-bottom-color: #0D7A5F;
 }
 
 .drawer-body {
@@ -1255,7 +1255,7 @@
 }
 
 .id-card-preview {
-  background: linear-gradient(135deg, #0B1B33 0%, #173887 100%);
+  background: linear-gradient(135deg, #0D1110 0%, #08523F 100%);
   color: #FFFFFF;
   border-radius: 10px;
   padding: 1.15rem;
@@ -1310,7 +1310,7 @@
 }
 
 .admin-toast {
-  background: #0B1B33;
+  background: #0D1110;
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.65rem 1rem;
@@ -1331,7 +1331,7 @@
 .toast-undo-btn {
   background: rgba(255, 255, 255, 0.15);
   border: none;
-  color: #9DB6F5;
+  color: #6EE7B7;
   font-weight: 600;
   font-size: 0.72rem;
   padding: 2px 7px;

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
+import CrackoLogo from '../components/CrackoLogo';
 import {
   getActiveSession,
   clearActiveSession,
@@ -321,11 +322,11 @@ export default function Dashboard() {
     ) || (activeTest ? 100 : 0);
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F7F9FC', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#F5F8F6', display: 'flex', flexDirection: 'column' }}>
       {/* Top Header */}
       <header
         style={{
-          backgroundColor: '#0B1B33',
+          backgroundColor: '#0D1110',
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           padding: '0.9rem 0',
           color: '#FFFFFF',
@@ -340,27 +341,8 @@ export default function Dashboard() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '6px',
-                  backgroundColor: '#2D5BD0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FFFFFF',
-                }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                </svg>
-              </div>
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700, color: '#FFFFFF' }}>
-                Cracko
-              </span>
+            <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+              <CrackoLogo size={30} variant="dark" />
             </Link>
             <Badge variant="student">
               {role === 'student' ? 'Admitted Student Portal' : `${role?.toUpperCase()} Portal`}
@@ -372,7 +354,7 @@ export default function Dashboard() {
               <div style={{ fontSize: '0.875rem', color: '#FFFFFF', fontWeight: 600 }}>
                 {candidateUser?.fullName || 'Verified Candidate'}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#9DB6F5' }}>
+              <div style={{ fontSize: '0.75rem', color: '#6EE7B7' }}>
                 {candidateUser?.email || 'student@examai.edu'}
               </div>
             </div>
@@ -406,7 +388,7 @@ export default function Dashboard() {
                 style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: '12px',
-                  border: '1px solid #E1E6EE',
+                  border: '1px solid #E2E8E5',
                   padding: '1.75rem 2rem',
                   boxShadow: '0 4px 12px -2px rgba(11, 27, 51, 0.05)',
                   marginBottom: '1.75rem',
@@ -423,14 +405,14 @@ export default function Dashboard() {
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.75rem', color: '#5F6B7D', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.75rem', color: '#5A6260', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
                       Institutional Candidate Status
                     </span>
                     <h1
                       style={{
                         fontFamily: 'var(--font-heading)',
                         fontSize: '1.75rem',
-                        color: '#0B1B33',
+                        color: '#0D1110',
                         margin: '0.25rem 0 0',
                       }}
                     >
@@ -462,9 +444,9 @@ export default function Dashboard() {
                 {/* Candidate Info Grid */}
                 <div
                   style={{
-                    backgroundColor: '#F7F9FC',
+                    backgroundColor: '#F5F8F6',
                     borderRadius: '8px',
-                    border: '1px solid #E1E6EE',
+                    border: '1px solid #E2E8E5',
                     padding: '1rem 1.25rem',
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -472,25 +454,25 @@ export default function Dashboard() {
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Candidate Roll Number:</span>
-                    <strong style={{ fontSize: '0.9375rem', color: '#2D5BD0' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Candidate Roll Number:</span>
+                    <strong style={{ fontSize: '0.9375rem', color: '#0D7A5F' }}>
                       {candidateUser?.identifier || 'ROLL-PENDING'}
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Department / Branch:</span>
-                    <strong style={{ fontSize: '0.9375rem', color: '#14233C' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Department / Branch:</span>
+                    <strong style={{ fontSize: '0.9375rem', color: '#0D1110' }}>
                       {candidateUser?.department || 'Computer Science'}
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Enrolled Institution:</span>
-                    <strong style={{ fontSize: '0.9375rem', color: '#14233C' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Enrolled Institution:</span>
+                    <strong style={{ fontSize: '0.9375rem', color: '#0D1110' }}>
                       {candidateUser?.college || 'Apex Institute of Technology'}
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Assigned Tests Count:</span>
+                    <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Assigned Tests Count:</span>
                     <strong style={{ fontSize: '0.9375rem', color: '#0E6B58' }}>
                       {availableTests.length} Exam{availableTests.length === 1 ? '' : 's'} Ready
                     </strong>
@@ -504,7 +486,7 @@ export default function Dashboard() {
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '12px',
-                    border: '1px solid #E1E6EE',
+                    border: '1px solid #E2E8E5',
                     padding: '1.25rem 1.75rem',
                     boxShadow: '0 4px 12px -2px rgba(11, 27, 51, 0.05)',
                     marginBottom: '1.75rem',
@@ -515,10 +497,10 @@ export default function Dashboard() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
-                      <h3 style={{ margin: 0, fontSize: '1rem', color: '#0B1B33', fontWeight: 700 }}>
+                      <h3 style={{ margin: 0, fontSize: '1rem', color: '#0D1110', fontWeight: 700 }}>
                         📋 Examinations Assigned to You ({availableTests.length})
                       </h3>
-                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#5F6B7D' }}>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#5A6260' }}>
                         Tests created by your instructors and assigned to your candidate roster
                       </p>
                     </div>
@@ -546,7 +528,7 @@ export default function Dashboard() {
                         type="submit"
                         style={{
                           padding: '0.45rem 1rem',
-                          backgroundColor: '#2D5BD0',
+                          backgroundColor: '#0D7A5F',
                           color: '#FFFFFF',
                           border: 'none',
                           borderRadius: '6px',
@@ -582,14 +564,14 @@ export default function Dashboard() {
                             style={{
                               padding: '0.65rem 1rem',
                               borderRadius: '8px',
-                              border: isSelected ? '2px solid #2D5BD0' : '1px solid #E2E8F0',
-                              backgroundColor: isSelected ? '#EFF6FF' : '#F8FAFC',
+                              border: isSelected ? '2px solid #0D7A5F' : '1px solid #E2E8F0',
+                              backgroundColor: isSelected ? '#E3F2EC' : '#F8FAFC',
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '10px',
                               transition: 'all 0.15s ease',
-                              boxShadow: isSelected ? '0 2px 8px rgba(45, 91, 208, 0.15)' : 'none',
+                              boxShadow: isSelected ? '0 2px 8px rgba(13, 122, 95, 0.15)' : 'none',
                             }}
                           >
                             <span style={{ fontSize: '1rem' }}>{tOpen ? '🟢' : '⏳'}</span>
@@ -602,7 +584,7 @@ export default function Dashboard() {
                               </div>
                             </div>
                             {isSelected && (
-                              <span style={{ marginLeft: '6px', fontSize: '0.72rem', fontWeight: 700, color: '#2D5BD0', backgroundColor: '#DBEAFE', padding: '2px 6px', borderRadius: '4px' }}>
+                              <span style={{ marginLeft: '6px', fontSize: '0.72rem', fontWeight: 700, color: '#0D7A5F', backgroundColor: '#B5DBD0', padding: '2px 6px', borderRadius: '4px' }}>
                                 SELECTED
                               </span>
                             )}
@@ -624,7 +606,7 @@ export default function Dashboard() {
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '12px',
-                    border: '1px solid #E1E6EE',
+                    border: '1px solid #E2E8E5',
                     padding: '2rem',
                     boxShadow: '0 4px 12px -2px rgba(11, 27, 51, 0.05)',
                     marginBottom: '1.75rem',
@@ -634,7 +616,7 @@ export default function Dashboard() {
                     <div>
                       <div style={{ display: 'inline-flex', marginBottom: '0.5rem', gap: '8px', alignItems: 'center' }}>
                         <Badge variant="ai">Assigned Examination Schedule</Badge>
-                        <span style={{ fontSize: '0.78rem', fontFamily: 'monospace', fontWeight: 700, color: '#2D5BD0', backgroundColor: '#EFF6FF', padding: '3px 8px', borderRadius: '4px', border: '1px solid #BFDBFE' }}>
+                        <span style={{ fontSize: '0.78rem', fontFamily: 'monospace', fontWeight: 700, color: '#0D7A5F', backgroundColor: '#E3F2EC', padding: '3px 8px', borderRadius: '4px', border: '1px solid #B5DBD0' }}>
                           CODE: {activeTest.code}
                         </span>
                       </div>
@@ -642,13 +624,13 @@ export default function Dashboard() {
                         style={{
                           fontFamily: 'var(--font-heading)',
                           fontSize: '1.65rem',
-                          color: '#0B1B33',
+                          color: '#0D1110',
                           margin: 0,
                         }}
                       >
                         {activeTest.title}
                       </h2>
-                      <p style={{ fontSize: '0.875rem', color: '#5F6B7D', margin: '0.35rem 0 0' }}>
+                      <p style={{ fontSize: '0.875rem', color: '#5A6260', margin: '0.35rem 0 0' }}>
                         {activeTest.subject ? `${activeTest.subject} • ` : ''}
                         {activeTest.topic || activeTest.description || 'Milestone Proctored Assessment'}
                       </p>
@@ -658,8 +640,8 @@ export default function Dashboard() {
                       style={{
                         padding: '0.45rem 1rem',
                         borderRadius: '6px',
-                        backgroundColor: '#E6EDFB',
-                        color: '#2347A8',
+                        backgroundColor: '#E3F2EC',
+                        color: '#0D7A5F',
                         fontSize: '0.85rem',
                         fontWeight: 700,
                       }}
@@ -754,26 +736,26 @@ export default function Dashboard() {
                       marginBottom: '1.75rem',
                     }}
                   >
-                    <div style={{ padding: '0.9rem', border: '1px solid #E1E6EE', borderRadius: '8px' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Total Marks</span>
-                      <strong style={{ fontSize: '1.1rem', color: '#0B1B33' }}>{totalCalculatedMarks} Marks</strong>
+                    <div style={{ padding: '0.9rem', border: '1px solid #E2E8E5', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Total Marks</span>
+                      <strong style={{ fontSize: '1.1rem', color: '#0D1110' }}>{totalCalculatedMarks} Marks</strong>
                     </div>
-                    <div style={{ padding: '0.9rem', border: '1px solid #E1E6EE', borderRadius: '8px' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Question Format</span>
-                      <strong style={{ fontSize: '1.1rem', color: '#0B1B33' }}>
+                    <div style={{ padding: '0.9rem', border: '1px solid #E2E8E5', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Question Format</span>
+                      <strong style={{ fontSize: '1.1rem', color: '#0D1110' }}>
                         {mcqCount > 0 ? `${mcqCount} MCQs` : ''}
                         {mcqCount > 0 && descCount > 0 ? ' + ' : ''}
                         {descCount > 0 ? `${descCount} Descriptive` : ''}
                         {mcqCount === 0 && descCount === 0 ? `${activeQuestions.length} Questions` : ''}
                       </strong>
                     </div>
-                    <div style={{ padding: '0.9rem', border: '1px solid #E1E6EE', borderRadius: '8px' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>Passing Criteria</span>
+                    <div style={{ padding: '0.9rem', border: '1px solid #E2E8E5', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>Passing Criteria</span>
                       <strong style={{ fontSize: '1.1rem', color: '#0E6B58' }}>40% Minimum</strong>
                     </div>
-                    <div style={{ padding: '0.9rem', border: '1px solid #E1E6EE', borderRadius: '8px' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#5F6B7D', display: 'block' }}>AI Proctoring</span>
-                      <strong style={{ fontSize: '1.1rem', color: '#2D5BD0' }}>
+                    <div style={{ padding: '0.9rem', border: '1px solid #E2E8E5', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#5A6260', display: 'block' }}>AI Proctoring</span>
+                      <strong style={{ fontSize: '1.1rem', color: '#0D7A5F' }}>
                         {activeTest.proctoring?.webcam ? 'Webcam Active' : 'Standard'}
                       </strong>
                     </div>
@@ -781,25 +763,25 @@ export default function Dashboard() {
 
                   {/* Pre-Exam Hardware & Safety Checks */}
                   <div style={{ marginBottom: '1.75rem' }}>
-                    <h3 style={{ fontSize: '0.95rem', color: '#0B1B33', marginBottom: '0.75rem' }}>
+                    <h3 style={{ fontSize: '0.95rem', color: '#0D1110', marginBottom: '0.75rem' }}>
                       Proctoring Pre-Flight System Readiness
                     </h3>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.75rem 1rem', backgroundColor: '#F7F9FC', borderRadius: '6px', border: '1px solid #E1E6EE' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.75rem 1rem', backgroundColor: '#F5F8F6', borderRadius: '6px', border: '1px solid #E2E8E5' }}>
                         <span style={{ color: '#2F7D5B', fontSize: '1.1rem' }}>✓</span>
-                        <span style={{ fontSize: '0.84375rem', color: '#14233C' }}>
+                        <span style={{ fontSize: '0.84375rem', color: '#0D1110' }}>
                           Webcam Proctoring {activeTest.proctoring?.webcam ? 'Required & Ready' : 'Optional'}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.75rem 1rem', backgroundColor: '#F7F9FC', borderRadius: '6px', border: '1px solid #E1E6EE' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.75rem 1rem', backgroundColor: '#F5F8F6', borderRadius: '6px', border: '1px solid #E2E8E5' }}>
                         <span style={{ color: '#2F7D5B', fontSize: '1.1rem' }}>✓</span>
-                        <span style={{ fontSize: '0.84375rem', color: '#14233C' }}>
+                        <span style={{ fontSize: '0.84375rem', color: '#0D1110' }}>
                           Max {activeTest.maxTabSwitches || 3} Browser Tab Switches Allowed
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.75rem 1rem', backgroundColor: '#F7F9FC', borderRadius: '6px', border: '1px solid #E1E6EE' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0.75rem 1rem', backgroundColor: '#F5F8F6', borderRadius: '6px', border: '1px solid #E2E8E5' }}>
                         <span style={{ color: '#2F7D5B', fontSize: '1.1rem' }}>✓</span>
-                        <span style={{ fontSize: '0.84375rem', color: '#14233C' }}>
+                        <span style={{ fontSize: '0.84375rem', color: '#0D1110' }}>
                           Negative Marking: {activeTest.proctoring?.negativeMarking ? 'Active' : 'Disabled'}
                         </span>
                       </div>
@@ -812,7 +794,7 @@ export default function Dashboard() {
                       onClick={handleStartExam}
                       disabled={!isWindowOpen}
                       style={{
-                        backgroundColor: !isWindowOpen ? '#9CA3AF' : '#2D5BD0',
+                        backgroundColor: !isWindowOpen ? '#9CA3AF' : '#0D7A5F',
                         color: '#FFFFFF',
                         border: 'none',
                         padding: '0.9rem 2.2rem',
@@ -820,7 +802,7 @@ export default function Dashboard() {
                         fontSize: '1rem',
                         fontWeight: 600,
                         cursor: !isWindowOpen ? 'not-allowed' : 'pointer',
-                        boxShadow: !isWindowOpen ? 'none' : '0 4px 14px rgba(45, 91, 208, 0.35)',
+                        boxShadow: !isWindowOpen ? 'none' : '0 4px 14px rgba(13, 122, 95, 0.35)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '10px',
@@ -837,7 +819,7 @@ export default function Dashboard() {
                           : 'Exam Window Closed'}
                       </span>
                     </button>
-                    <span style={{ fontSize: '0.8125rem', color: !isWindowOpen ? '#DC2626' : '#5F6B7D', fontWeight: !isWindowOpen ? 600 : 400 }}>
+                    <span style={{ fontSize: '0.8125rem', color: !isWindowOpen ? '#DC2626' : '#5A6260', fontWeight: !isWindowOpen ? 600 : 400 }}>
                       {!isWindowOpen
                         ? '🔒 Notice: Only your instructor can modify or extend this examination window.'
                         : 'Once started, your exam window will enter full-screen monitored mode.'}
@@ -850,7 +832,7 @@ export default function Dashboard() {
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '12px',
-                    border: '1px solid #E1E6EE',
+                    border: '1px solid #E2E8E5',
                     padding: '3rem 2rem',
                     textAlign: 'center',
                     boxShadow: '0 4px 12px -2px rgba(11, 27, 51, 0.05)',
@@ -862,8 +844,8 @@ export default function Dashboard() {
                       width: '64px',
                       height: '64px',
                       borderRadius: '50%',
-                      backgroundColor: '#EFF6FF',
-                      color: '#2D5BD0',
+                      backgroundColor: '#E3F2EC',
+                      color: '#0D7A5F',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -879,10 +861,10 @@ export default function Dashboard() {
                     </svg>
                   </div>
 
-                  <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.45rem', color: '#0B1B33', marginBottom: '0.5rem' }}>
+                  <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.45rem', color: '#0D1110', marginBottom: '0.5rem' }}>
                     No Examination Assigned to Your Account
                   </h2>
-                  <p style={{ maxWidth: '540px', margin: '0 auto 1.5rem', fontSize: '0.9rem', color: '#5F6B7D', lineHeight: 1.5 }}>
+                  <p style={{ maxWidth: '540px', margin: '0 auto 1.5rem', fontSize: '0.9rem', color: '#5A6260', lineHeight: 1.5 }}>
                     Your teacher has not assigned an active exam to roll number{' '}
                     <strong>{candidateUser?.identifier || candidateUser?.email}</strong> yet. When an instructor authors
                     and publishes an exam with your candidate assignment, it will appear here automatically.
@@ -911,7 +893,7 @@ export default function Dashboard() {
                         type="submit"
                         style={{
                           padding: '0.65rem 1.25rem',
-                          backgroundColor: '#2D5BD0',
+                          backgroundColor: '#0D7A5F',
                           color: '#FFFFFF',
                           border: 'none',
                           borderRadius: '8px',
@@ -938,7 +920,7 @@ export default function Dashboard() {
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '12px',
-                    border: '1px solid #E1E6EE',
+                    border: '1px solid #E2E8E5',
                     padding: '2rem',
                     boxShadow: '0 8px 24px -4px rgba(11, 27, 51, 0.1)',
                     marginBottom: '2rem',
@@ -950,7 +932,7 @@ export default function Dashboard() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      borderBottom: '1px solid #E1E6EE',
+                      borderBottom: '1px solid #E2E8E5',
                       paddingBottom: '1rem',
                       marginBottom: '1.5rem',
                       flexWrap: 'wrap',
@@ -969,11 +951,11 @@ export default function Dashboard() {
                             boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.25)',
                           }}
                         />
-                        <strong style={{ fontSize: '1.1rem', color: '#0B1B33' }}>
+                        <strong style={{ fontSize: '1.1rem', color: '#0D1110' }}>
                           {activeTest.title} ({activeTest.code})
                         </strong>
                       </div>
-                      <span style={{ fontSize: '0.78rem', color: '#5F6B7D' }}>
+                      <span style={{ fontSize: '0.78rem', color: '#5A6260' }}>
                         AI Proctor Telemetry: Webcam Active • Audio Level: Normal • No Suspicious Movements
                       </span>
                     </div>
@@ -981,7 +963,7 @@ export default function Dashboard() {
                     <div
                       style={{
                         padding: '0.5rem 1.25rem',
-                        backgroundColor: '#0B1B33',
+                        backgroundColor: '#0D1110',
                         color: '#FFFFFF',
                         borderRadius: '8px',
                         fontWeight: 700,
@@ -1015,10 +997,10 @@ export default function Dashboard() {
                         </svg>
                       </div>
 
-                      <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', color: '#0B1B33', marginBottom: '0.5rem' }}>
+                      <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', color: '#0D1110', marginBottom: '0.5rem' }}>
                         Examination Successfully Submitted!
                       </h2>
-                      <p style={{ fontSize: '0.9375rem', color: '#5F6B7D', marginBottom: '1.75rem' }}>
+                      <p style={{ fontSize: '0.9375rem', color: '#5A6260', marginBottom: '1.75rem' }}>
                         Your responses to <strong>{activeTest.title}</strong> have been evaluated and recorded to the institutional server.
                       </p>
 
@@ -1026,27 +1008,27 @@ export default function Dashboard() {
                         style={{
                           maxWidth: '460px',
                           margin: '0 auto 2rem',
-                          backgroundColor: '#F7F9FC',
+                          backgroundColor: '#F5F8F6',
                           borderRadius: '8px',
-                          border: '1px solid #E1E6EE',
+                          border: '1px solid #E2E8E5',
                           padding: '1.25rem',
                           textAlign: 'left',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                          <span style={{ color: '#5F6B7D', fontSize: '0.85rem' }}>Candidate Score:</span>
+                          <span style={{ color: '#5A6260', fontSize: '0.85rem' }}>Candidate Score:</span>
                           <strong style={{ color: '#2F7D5B', fontSize: '1.05rem' }}>
                             {testResult?.score} / {testResult?.total} ({testResult?.percentage}%)
                           </strong>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                          <span style={{ color: '#5F6B7D', fontSize: '0.85rem' }}>Questions Correct:</span>
-                          <strong style={{ color: '#0B1B33', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#5A6260', fontSize: '0.85rem' }}>Questions Correct:</span>
+                          <strong style={{ color: '#0D1110', fontSize: '0.85rem' }}>
                             {testResult?.correctCount} Correct
                           </strong>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                          <span style={{ color: '#5F6B7D', fontSize: '0.85rem' }}>Evaluation Status:</span>
+                          <span style={{ color: '#5A6260', fontSize: '0.85rem' }}>Evaluation Status:</span>
                           <span
                             style={{
                               padding: '2px 8px',
@@ -1061,8 +1043,8 @@ export default function Dashboard() {
                           </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: '#5F6B7D', fontSize: '0.85rem' }}>Proctor Integrity Audit:</span>
-                          <strong style={{ color: '#2D5BD0', fontSize: '0.85rem' }}>{testResult?.suspicionScore}</strong>
+                          <span style={{ color: '#5A6260', fontSize: '0.85rem' }}>Proctor Integrity Audit:</span>
+                          <strong style={{ color: '#0D7A5F', fontSize: '0.85rem' }}>{testResult?.suspicionScore}</strong>
                         </div>
                       </div>
 
@@ -1095,16 +1077,16 @@ export default function Dashboard() {
                                 style={{
                                   padding: '1.25rem',
                                   borderRadius: '8px',
-                                  border: '1px solid #E1E6EE',
+                                  border: '1px solid #E2E8E5',
                                   marginBottom: '1.25rem',
                                   backgroundColor: '#FAFCFF',
                                 }}
                               >
-                                <div style={{ fontSize: '0.8125rem', color: '#2D5BD0', fontWeight: 700, marginBottom: '0.35rem' }}>
+                                <div style={{ fontSize: '0.8125rem', color: '#0D7A5F', fontWeight: 700, marginBottom: '0.35rem' }}>
                                   QUESTION {idx + 1} ({q.marks || 5} MARKS)
                                   {q.negativeMarks ? ` • Negative: -${q.negativeMarks}` : ''}
                                 </div>
-                                <h4 style={{ fontSize: '0.98rem', color: '#0B1B33', marginBottom: '1rem', lineHeight: 1.45 }}>
+                                <h4 style={{ fontSize: '0.98rem', color: '#0D1110', marginBottom: '1rem', lineHeight: 1.45 }}>
                                   {q.title}
                                 </h4>
 
@@ -1118,8 +1100,8 @@ export default function Dashboard() {
                                         style={{
                                           padding: '0.75rem 1rem',
                                           borderRadius: '6px',
-                                          border: isSelected ? '2px solid #2D5BD0' : '1px solid #E1E6EE',
-                                          backgroundColor: isSelected ? '#E6EDFB' : '#FFFFFF',
+                                          border: isSelected ? '2px solid #0D7A5F' : '1px solid #E2E8E5',
+                                          backgroundColor: isSelected ? '#E3F2EC' : '#FFFFFF',
                                           cursor: 'pointer',
                                           display: 'flex',
                                           alignItems: 'center',
@@ -1132,12 +1114,12 @@ export default function Dashboard() {
                                             width: '18px',
                                             height: '18px',
                                             borderRadius: '50%',
-                                            border: isSelected ? '5px solid #2D5BD0' : '2px solid #C9D1DC',
+                                            border: isSelected ? '5px solid #0D7A5F' : '2px solid #C9D1DC',
                                             backgroundColor: '#FFFFFF',
                                             flexShrink: 0,
                                           }}
                                         />
-                                        <span style={{ fontSize: '0.875rem', color: isSelected ? '#18335C' : '#14233C', fontWeight: isSelected ? 600 : 400 }}>
+                                        <span style={{ fontSize: '0.875rem', color: isSelected ? '#0A614B' : '#0D1110', fontWeight: isSelected ? 600 : 400 }}>
                                           {opt}
                                         </span>
                                       </div>
@@ -1155,19 +1137,19 @@ export default function Dashboard() {
                               style={{
                                 padding: '1.25rem',
                                 borderRadius: '8px',
-                                border: '1px solid #E1E6EE',
+                                border: '1px solid #E2E8E5',
                                 marginBottom: '1.75rem',
                                 backgroundColor: '#FAFCFF',
                               }}
                             >
-                              <div style={{ fontSize: '0.8125rem', color: '#2D5BD0', fontWeight: 700, marginBottom: '0.35rem' }}>
+                              <div style={{ fontSize: '0.8125rem', color: '#0D7A5F', fontWeight: 700, marginBottom: '0.35rem' }}>
                                 QUESTION {idx + 1} • {q.type?.toUpperCase() || 'DESCRIPTIVE'} ({q.marks || 10} MARKS)
                               </div>
-                              <h4 style={{ fontSize: '0.98rem', color: '#0B1B33', marginBottom: '0.5rem', lineHeight: 1.45 }}>
+                              <h4 style={{ fontSize: '0.98rem', color: '#0D1110', marginBottom: '0.5rem', lineHeight: 1.45 }}>
                                 {q.title}
                               </h4>
                               {q.rubric && (
-                                <p style={{ fontSize: '0.8125rem', color: '#5F6B7D', marginBottom: '0.75rem' }}>
+                                <p style={{ fontSize: '0.8125rem', color: '#5A6260', marginBottom: '0.75rem' }}>
                                   Evaluation Guidance: {q.rubric}
                                 </p>
                               )}
@@ -1180,7 +1162,7 @@ export default function Dashboard() {
                                   width: '100%',
                                   padding: '0.75rem',
                                   borderRadius: '6px',
-                                  border: '1px solid #E1E6EE',
+                                  border: '1px solid #E2E8E5',
                                   fontSize: '0.875rem',
                                   fontFamily: 'inherit',
                                   resize: 'vertical',
@@ -1225,7 +1207,7 @@ export default function Dashboard() {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: '12px',
-                border: '1px solid #E1E6EE',
+                border: '1px solid #E2E8E5',
                 padding: '2.5rem',
                 boxShadow: '0 4px 12px -2px rgba(11, 27, 51, 0.05)',
                 marginBottom: '2rem',
@@ -1239,14 +1221,14 @@ export default function Dashboard() {
                 style={{
                   fontFamily: 'var(--font-heading)',
                   fontSize: '2rem',
-                  color: '#0B1B33',
+                  color: '#0D1110',
                   marginBottom: '0.5rem',
                 }}
               >
                 {roleTitles[role] || 'Cracko Dashboard'}
               </h1>
 
-              <p style={{ fontSize: '1rem', color: '#5F6B7D', lineHeight: 1.6, marginBottom: '2rem' }}>
+              <p style={{ fontSize: '1rem', color: '#5A6260', lineHeight: 1.6, marginBottom: '2rem' }}>
                 {role === 'admin'
                   ? 'Audit platform authentication logs, inspect system telemetry, and manage candidate admission requests.'
                   : 'Manage exam blueprints, author question papers with Gemini, and review OCR evaluations.'}
@@ -1261,7 +1243,7 @@ export default function Dashboard() {
                       alignItems: 'center',
                       gap: '8px',
                       padding: '0.75rem 1.4rem',
-                      backgroundColor: '#0B1B33',
+                      backgroundColor: '#0D1110',
                       color: '#FFFFFF',
                       borderRadius: '8px',
                       fontWeight: 600,

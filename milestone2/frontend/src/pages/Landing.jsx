@@ -1,6 +1,15 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
+import { runWaterThemeTransition } from '../utils/waterTransition';
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useSpring,
+  useReducedMotion,
+  useInView,
+  useMotionValueEvent,
+} from 'framer-motion';
 import {
   ArrowRight,
   Check,
@@ -8,14 +17,17 @@ import {
   ScanFace,
   ShieldCheck,
   Sparkles,
-  FileScan,
-  BarChart3,
   Plus,
   Minus,
   Eye,
   ClipboardX,
   LogOut,
   UserX,
+  Clock,
+  ScanLine,
+  TrendingUp,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -45,7 +57,141 @@ const SCRIPTS = [
   },
 ];
 
-const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+const OCR_SAMPLES = [
+  {
+    id: 'lined',
+    img: '/cracko-paper-lined.jpg',
+    tornClass: 'ck-paper-torn-0',
+    tilt: '-1.8deg',
+    alt: 'Handwritten quadratic equation on ruled notebook paper',
+    decoded: 'x² − 5x + 6 = 0  →  (x − 2)(x − 3) = 0  →  x = 2, x = 3',
+  },
+  {
+    id: 'blue',
+    img: '/cracko-paper-blue.jpg',
+    tornClass: 'ck-paper-torn-1',
+    tilt: '1.4deg',
+    alt: 'Handwritten Newton second law equation on blue ruled notepad paper',
+    decoded: 'F = m × a  →  a = F / m  ∴  F ∝ a',
+  },
+  {
+    id: 'grid',
+    img: '/cracko-paper-grid.jpg',
+    tornClass: 'ck-paper-torn-2',
+    tilt: '-1.2deg',
+    alt: 'Handwritten math derivation with crossed out mistake on graph paper',
+    decoded: 'x² − 5x + 6 = 0  →  (x − 2)(x − 3) = 0  →  x = 2, 3',
+  },
+];
+
+const EXAM_TRANSLATIONS = {
+  EN: {
+    question: 'What is federalism in India?',
+    options: [
+      'Power shared between the Union and states',
+      'All power held by the central government',
+      'Separation of the courts from the legislature',
+      'Citizens voting directly on every law',
+    ],
+  },
+  ES: {
+    question: '¿Qué es el federalismo en la India?',
+    options: [
+      'Poder compartido entre la Unión y los estados',
+      'Todo el poder en el gobierno central',
+      'Separación de los tribunales del legislativo',
+      'Ciudadanos votando directamente cada ley',
+    ],
+  },
+  FR: {
+    question: 'Qu’est-ce que le fédéralisme en Inde ?',
+    options: [
+      'Pouvoir partagé entre l’Union et les États',
+      'Tout pouvoir détenu par le gouvernement',
+      'Séparation des tribunaux et du pouvoir',
+      'Vote direct de chaque loi par les citoyens',
+    ],
+  },
+  PT: {
+    question: 'O que é o federalismo na Índia?',
+    options: [
+      'Poder dividido entre a União e os estados',
+      'Todo poder concentrado no governo central',
+      'Separação dos tribunais do legislativo',
+      'Cidadãos votando diretamente em cada lei',
+    ],
+  },
+  DE: {
+    question: 'Was ist Föderalismus in Indien?',
+    options: [
+      'Machtteilung zwischen Union und Staaten',
+      'Alle Macht bei der Zentralregierung',
+      'Trennung von Gerichten und Legislative',
+      'Direkte Bürgerabstimmung über jedes Gesetz',
+    ],
+  },
+  IT: {
+    question: 'Cos’è il federalismo in India?',
+    options: [
+      'Potere condiviso tra Unione e stati',
+      'Tutto il potere al governo centrale',
+      'Separazione dei tribunali dal legislativo',
+      'Voto diretto dei cittadini su ogni legge',
+    ],
+  },
+  ZH: {
+    question: '什么是印度的联邦制？',
+    options: [
+      '联邦中央与各邦共享权力',
+      '所有权力集中于中央政府',
+      '司法机关与立法机关分离',
+      '公民对每项法律直接投票',
+    ],
+  },
+  AR: {
+    rtl: true,
+    question: 'ما هي الفيدرالية في الهند؟',
+    options: [
+      'تقاسم السلطة بين الاتحاد والولايات',
+      'تركّز كل السلطة في يد الحكومة المركزية',
+      'فصل المحاكم عن السلطة التشريعية',
+      'تصويت المواطنين مباشرة على كل قانون',
+    ],
+  },
+  HI: {
+    question: 'भारत में संघवाद (Federalism) क्या है?',
+    options: [
+      'केंद्र और राज्यों के बीच सत्ता का विभाजन',
+      'सारी शक्ति केवल केंद्र सरकार के पास',
+      'न्यायपालिका का विधायिका से पृथक्करण',
+      'हर कानून पर नागरिकों का सीधा मतदान',
+    ],
+  },
+  TR: {
+    question: 'Hindistan’da federalizm nedir?',
+    options: [
+      'Birlik ile eyaletler arasında paylaşılan yetki',
+      'Tüm yetkinin merkezi hükümette olması',
+      'Mahkemelerin yasamadan ayrılması',
+      'Vatandaşların her yasayı doğrudan oylaması',
+    ],
+  },
+};
+
+const LANG_CODES = Object.keys(EXAM_TRANSLATIONS);
+
+const SCORE_BUCKETS = [
+  { range: '0–10%', count: 2 },
+  { range: '10–20%', count: 4 },
+  { range: '20–30%', count: 8 },
+  { range: '30–40%', count: 14 },
+  { range: '40–50%', count: 24 },
+  { range: '50–60%', count: 46 },
+  { range: '60–70%', count: 124 },
+  { range: '70–80%', count: 112 },
+  { range: '80–90%', count: 98 },
+  { range: '90–100%', count: 64 },
+];
 
 const FAQS = [
   {
@@ -70,16 +216,406 @@ const FAQS = [
   },
 ];
 
+function StandUpText({
+  lines,
+  as = 'h2',
+  className = 'ck-h2',
+  style,
+  inView = true,
+  prefersReduced = false,
+  letterStagger = 0.022,
+  lineDelay = 0.16,
+}) {
+  const Tag = as;
+  const containerRef = useRef(null);
+  const isObservedInView = useInView(containerRef, { once: true, amount: 0.12 });
+  const isVisible = !inView || prefersReduced || isObservedInView;
+
+  return (
+    <Tag ref={containerRef} className={`${className} ck-standup-text`.trim()} style={{ perspective: '700px', ...style }}>
+      {lines.map((line, lineIdx) => {
+        let charCursor = 0;
+        const words = line.split(' ');
+        return (
+          <span key={line} style={{ display: 'block', padding: '0.06em 0' }}>
+            {words.map((word, wordIdx) => {
+              const letters = word.split('');
+              const startIdx = charCursor;
+              charCursor += letters.length + 1;
+              return (
+                <span
+                  key={`${lineIdx}-${wordIdx}`}
+                  style={{
+                    display: 'inline-block',
+                    whiteSpace: 'nowrap',
+                    marginRight: wordIdx < words.length - 1 ? '0.26em' : 0,
+                  }}
+                >
+                  {letters.map((ch, i) => (
+                    <motion.span
+                      key={`${lineIdx}-${wordIdx}-${i}`}
+                      style={{
+                        display: 'inline-block',
+                        transformOrigin: 'bottom center',
+                        willChange: 'transform, opacity',
+                      }}
+                      initial={prefersReduced ? false : { opacity: 0, y: 26, rotateX: 68 }}
+                      animate={
+                        isVisible
+                          ? { opacity: 1, y: 0, rotateX: 0 }
+                          : { opacity: 0, y: 26, rotateX: 68 }
+                      }
+                      transition={{
+                        duration: 0.52,
+                        delay: lineIdx * lineDelay + (startIdx + i) * letterStagger,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                    >
+                      {ch}
+                    </motion.span>
+                  ))}
+                </span>
+              );
+            })}
+          </span>
+        );
+      })}
+    </Tag>
+  );
+}
+
+function SplitExamPane({ view, clipPath }) {
+  return (
+    <div
+      className="ck-split-pane"
+      dir={view.rtl ? 'rtl' : 'ltr'}
+      style={{ clipPath }}
+    >
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.52rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '18px', height: '18px', borderRadius: '5px', backgroundColor: 'var(--ck-accent-soft)', color: 'var(--ck-accent)', fontSize: '0.64rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              1
+            </span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.58rem', fontWeight: 600, color: 'var(--ck-subtle)', letterSpacing: '0.06em' }}>
+              MULTIPLE CHOICE
+            </span>
+          </div>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.64rem', color: 'var(--ck-body)', backgroundColor: 'var(--ck-surface-soft)', padding: '0.14rem 0.42rem', borderRadius: '9999px' }}>
+            <Clock size={9} /> 37:12
+          </span>
+        </div>
+
+        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ck-ink)', marginBottom: '0.48rem', lineHeight: 1.32 }}>
+          {view.question}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+        {view.options.map((opt, idx) => {
+          const picked = idx === 0;
+          return (
+            <div
+              key={opt}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.44rem',
+                padding: '0.36rem 0.52rem',
+                borderRadius: '8px',
+                border: picked ? '1.5px solid var(--ck-accent)' : '1px solid var(--ck-border-soft)',
+                backgroundColor: picked ? 'var(--ck-accent-soft)' : 'var(--ck-surface-solid)',
+                fontSize: '0.7rem',
+                color: 'var(--ck-ink)',
+                fontWeight: picked ? 500 : 400,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+              }}
+            >
+              <span
+                style={{
+                  width: '11px',
+                  height: '11px',
+                  borderRadius: '50%',
+                  border: picked ? '3.5px solid var(--ck-accent)' : '1.5px solid var(--ck-subtle)',
+                  flexShrink: 0,
+                  backgroundColor: 'var(--ck-surface-solid)',
+                }}
+              />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{opt}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const MELT_GLYPHS = ['∑', 'π', '√', 'Δ', 'λ', '∞', 'A+', '98', '÷', '0', '1', '='];
+
+function getMeltPhase(v) {
+  const smoothstep = (t) => t * t * (3 - 2 * t);
+  if (v < 0.36) {
+    const raw = Math.max(0, Math.min(1, (0.36 - v) / 0.34));
+    return { mode: 'bottom', amount: smoothstep(raw) };
+  }
+  if (v > 0.64) {
+    const raw = Math.max(0, Math.min(1, (v - 0.64) / 0.34));
+    return { mode: 'top', amount: smoothstep(raw) };
+  }
+  return { mode: 'solid', amount: 0 };
+}
+
+function PortalMeltCard({ card, idx, scrollProgress, prefersReduced, isDark = false }) {
+  const canvasRef = useRef(null);
+
+  const softMask = useTransform(scrollProgress, (v) => {
+    if (prefersReduced) return 'none';
+    const { mode, amount } = getMeltPhase(v);
+    if (mode === 'solid' || amount <= 0.005) return 'none';
+    const feather = 9;
+    if (mode === 'bottom') {
+      const solidEnd = Math.max(0, (1 - amount) * 100);
+      const fadeEnd = Math.min(100, solidEnd + feather);
+      return `linear-gradient(to bottom, #000 0%, #000 ${solidEnd.toFixed(1)}%, transparent ${fadeEnd.toFixed(1)}%, transparent 100%)`;
+    }
+    const startSolid = Math.min(100, amount * 100);
+    const fadeStart = Math.max(0, startSolid - feather);
+    return `linear-gradient(to bottom, transparent 0%, transparent ${fadeStart.toFixed(1)}%, #000 ${startSolid.toFixed(1)}%, #000 100%)`;
+  });
+
+  const cardOpacity = useTransform(scrollProgress, (v) => {
+    if (prefersReduced) return 1;
+    const { mode, amount } = getMeltPhase(v);
+    if (mode === 'solid') return 1;
+    return Math.max(0, 1 - Math.pow(amount, 2.4));
+  });
+
+  const beamTop = useTransform(scrollProgress, (v) => {
+    const { mode, amount } = getMeltPhase(v);
+    if (mode === 'bottom') return `${((1 - amount) * 100).toFixed(2)}%`;
+    return `${(amount * 100).toFixed(2)}%`;
+  });
+
+  const beamOpacity = useTransform(scrollProgress, (v) => {
+    if (prefersReduced) return 0;
+    const { mode, amount } = getMeltPhase(v);
+    if (mode === 'solid' || amount <= 0.01 || amount >= 0.99) return 0;
+    return Number((Math.sin(Math.PI * amount) * 0.88).toFixed(3));
+  });
+
+  const drawFrame = React.useCallback(
+    (v) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      if (prefersReduced) return;
+
+      const { mode, amount } = getMeltPhase(v);
+      if (mode === 'solid' || amount <= 0.01 || amount >= 0.99) return;
+
+      const isTopPhase = mode === 'top';
+      const pad = 40;
+      const cardH = rect.height - pad * 2;
+      const frontierY = isTopPhase ? pad + amount * cardH : pad + (1 - amount) * cardH;
+      const bandHeight = 148;
+      const cellW = 16;
+      const cellH = 15;
+      const cols = Math.floor((rect.width - 16) / cellW);
+      const rows = Math.floor(rect.height / cellH);
+      const envelope = Math.sin(Math.PI * amount);
+
+      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let r = 0; r < rows; r += 1) {
+        const baseY = r * cellH + 8;
+        const dist = isTopPhase ? frontierY - baseY : baseY - frontierY;
+        if (dist < -6 || dist > bandHeight) continue;
+
+        const norm = Math.max(0, dist / bandHeight);
+        for (let c = 0; c < cols; c += 1) {
+          const seed = Math.sin((r + 1) * 78.233 + (c + 1) * 45.164 + idx * 19.7) * 43758.5453;
+          const rand = seed - Math.floor(seed);
+          const density = 1 - norm * 0.88;
+          if (rand > density * 0.72) continue;
+
+          const driftMag = norm * (16 + rand * 26);
+          const driftY = isTopPhase ? -driftMag : driftMag;
+          const driftX = (rand - 0.5) * norm * 14;
+          const alpha = envelope * (1 - norm) * (0.4 + rand * 0.52);
+          const glyph = MELT_GLYPHS[(r * 7 + c * 3 + idx) % MELT_GLYPHS.length];
+
+          ctx.fillStyle = isDark
+            ? rand > 0.55
+              ? `rgba(52, 211, 153, ${alpha.toFixed(2)})`
+              : `rgba(241, 246, 243, ${(alpha * 0.72).toFixed(2)})`
+            : rand > 0.6
+              ? `rgba(13, 122, 95, ${alpha.toFixed(2)})`
+              : `rgba(13, 17, 16, ${(alpha * 0.78).toFixed(2)})`;
+          ctx.fillText(glyph, 12 + c * cellW + driftX, baseY + driftY);
+        }
+      }
+    },
+    [idx, prefersReduced, isDark]
+  );
+
+  useMotionValueEvent(scrollProgress, 'change', drawFrame);
+
+  useEffect(() => {
+    drawFrame(scrollProgress.get());
+  }, [drawFrame, scrollProgress]);
+
+  return (
+    <div className="ck-portal-slot">
+      <motion.div
+        className="ck-portal-card"
+        style={
+          prefersReduced
+            ? undefined
+            : {
+                maskImage: softMask,
+                WebkitMaskImage: softMask,
+                opacity: cardOpacity,
+              }
+        }
+      >
+        <div>
+          <StandUpText
+            as="h3"
+            className="ck-serif"
+            lines={[card.title]}
+            style={{ fontSize: '1.85rem', fontWeight: 400, color: 'var(--ck-ink)', marginBottom: '0.45rem' }}
+            prefersReduced={prefersReduced}
+            letterStagger={0.025}
+          />
+          <p style={{ fontSize: '0.89rem', color: 'var(--ck-muted)', lineHeight: 1.55, margin: 0 }}>
+            {card.desc}
+          </p>
+        </div>
+
+        <Link
+          to={card.to}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '0.87rem',
+            fontWeight: 600,
+            color: 'var(--ck-accent)',
+            textDecoration: 'none',
+          }}
+        >
+          {card.cta} <ArrowRight size={14} />
+        </Link>
+      </motion.div>
+
+      {!prefersReduced && (
+        <>
+          <canvas ref={canvasRef} className="ck-melt-canvas" aria-hidden="true" />
+          <motion.div
+            className="ck-melt-beam"
+            aria-hidden="true"
+            style={{ top: beamTop, opacity: beamOpacity }}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Landing() {
   const [scriptIdx, setScriptIdx] = useState(0);
   const [accepted, setAccepted] = useState(false);
-  const [practiceDiff, setPracticeDiff] = useState('Medium');
   const [openFaq, setOpenFaq] = useState(0);
   const [fullscreenLock, setFullscreenLock] = useState(true);
+  const [ocrIdx, setOcrIdx] = useState(0);
+  const [examLang, setExamLang] = useState('FR');
+  const [splitPct, setSplitPct] = useState(44);
+  const [hoveredBucket, setHoveredBucket] = useState(6);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('cracko_landing_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const [waterWave, setWaterWave] = useState(null);
 
   const stageRef = useRef(null);
   const integrityRef = useRef(null);
+  const splitBoxRef = useRef(null);
+  const portalGridRef = useRef(null);
+  const waveTimerRef = useRef(null);
   const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cracko_landing_theme', theme);
+    } catch {
+      // ignore storage unavailability
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    return () => {
+      if (waveTimerRef.current) clearTimeout(waveTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleTheme = (e) => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const rect = e?.currentTarget?.getBoundingClientRect?.();
+    const x = e?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth - 48);
+    const y = e?.clientY || (rect ? rect.top + rect.height / 2 : 36);
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    if (!prefersReduced) {
+      if (waveTimerRef.current) clearTimeout(waveTimerRef.current);
+      setWaterWave({ id: Date.now(), x, y, radius, toDark: nextTheme === 'dark' });
+      waveTimerRef.current = setTimeout(() => setWaterWave(null), 2900);
+    }
+
+    runWaterThemeTransition(e, () => setTheme(nextTheme), { delayMs: 260 });
+  };
+
+  const updateSplitFromClientX = (clientX) => {
+    const el = splitBoxRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const pct = ((clientX - rect.left) / rect.width) * 100;
+    setSplitPct(Math.max(14, Math.min(86, pct)));
+  };
+
+  const handleSplitPointerDown = (e) => {
+    e.preventDefault();
+    updateSplitFromClientX(e.clientX);
+    const onMove = (ev) => updateSplitFromClientX(ev.clientX);
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   // Smooth scroll-linked 3D parallax for the hero grading window
   const { scrollYProgress } = useScroll({
@@ -123,6 +659,17 @@ export default function Landing() {
   const goldenOpacity = useTransform(smoothPage, [0.42, 0.58, 0.76, 0.88], [0, 1, 1, 0]);
   const duskOpacity = useTransform(smoothPage, [0.74, 0.9, 1], [0, 1, 1]);
 
+  // Bidirectional scroll-driven symbol melt across the 3 Portal cards (both top & bottom viewport edges)
+  const { scrollYProgress: portalScroll } = useScroll({
+    target: portalGridRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothPortal = useSpring(portalScroll, {
+    stiffness: 55,
+    damping: 22,
+    mass: 0.65,
+  });
+
   const script = SCRIPTS[scriptIdx];
 
   const nextScript = () => {
@@ -131,7 +678,120 @@ export default function Landing() {
   };
 
   return (
-    <div className="ck-root">
+    <div className={`ck-root ${theme === 'dark' ? 'is-dark' : ''}`}>
+      {/* Liquid SVG Displacement Filter for Water-Wave Dark Mode Transition */}
+      <svg
+        width="0"
+        height="0"
+        style={{ position: 'absolute', pointerEvents: 'none' }}
+        aria-hidden="true"
+      >
+        <defs>
+          <filter id="ck-liquid-ripple">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.015 0.022"
+              numOctaves="2"
+              result="noise"
+            />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" />
+          </filter>
+        </defs>
+      </svg>
+
+      {/* Water-Drop Fall + Concentric Liquid Ripples when switching Light <-> Dark */}
+      {waterWave && (
+        <div key={waterWave.id} className="ck-water-overlay" aria-hidden="true">
+          {/* Falling glossy water droplet plunging into toggle coordinates */}
+          <div
+            className={`ck-water-drop ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+            style={{ left: waterWave.x, top: waterWave.y }}
+          >
+            <svg width="26" height="34" viewBox="0 0 26 34" fill="none">
+              <defs>
+                <radialGradient id="ck-drop-grad" cx="38%" cy="34%" r="65%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                  <stop
+                    offset="42%"
+                    stopColor={waterWave.toDark ? '#34D399' : '#6EE7B7'}
+                    stopOpacity="0.88"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={waterWave.toDark ? '#065F46' : '#0D7A5F'}
+                    stopOpacity="0.95"
+                  />
+                </radialGradient>
+              </defs>
+              <path
+                d="M13 2C13 2 24 14.5 24 22.2C24 28.2 19.1 32.5 13 32.5C6.9 32.5 2 28.2 2 22.2C2 14.5 13 2 13 2Z"
+                fill="url(#ck-drop-grad)"
+                stroke="rgba(255,255,255,0.65)"
+                strokeWidth="1.2"
+              />
+              <ellipse cx="9.2" cy="19.5" rx="2.1" ry="4.2" fill="rgba(255,255,255,0.72)" transform="rotate(-14 9.2 19.5)" />
+            </svg>
+          </div>
+
+          {/* Tight center splash ring + crown droplets at moment of drop impact */}
+          <div
+            className={`ck-water-splash-ring ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+            style={{ left: waterWave.x, top: waterWave.y }}
+          />
+          <div
+            className={`ck-water-beads ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+            style={{ left: waterWave.x, top: waterWave.y }}
+          >
+            <span className="ck-water-bead b1" />
+            <span className="ck-water-bead b2" />
+            <span className="ck-water-bead b3" />
+            <span className="ck-water-bead b4" />
+            <span className="ck-water-bead b5" />
+            <span className="ck-water-bead b6" />
+          </div>
+
+          {/* Concentric SVG-displaced water waves spreading across the whole page */}
+          <div className="ck-water-ripples-layer">
+            <div
+              className={`ck-water-crest ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+              style={{
+                left: waterWave.x,
+                top: waterWave.y,
+                width: waterWave.radius * 1.96,
+                height: waterWave.radius * 1.96,
+              }}
+            />
+            <div
+              className={`ck-water-wake is-w1 ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+              style={{
+                left: waterWave.x,
+                top: waterWave.y,
+                width: waterWave.radius * 1.66,
+                height: waterWave.radius * 1.66,
+              }}
+            />
+            <div
+              className={`ck-water-wake is-w2 ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+              style={{
+                left: waterWave.x,
+                top: waterWave.y,
+                width: waterWave.radius * 1.34,
+                height: waterWave.radius * 1.34,
+              }}
+            />
+            <div
+              className={`ck-water-wake is-w3 ${waterWave.toDark ? 'is-dark' : 'is-light'}`}
+              style={{
+                left: waterWave.x,
+                top: waterWave.y,
+                width: waterWave.radius * 1.02,
+                height: waterWave.radius * 1.02,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Scroll-Driven Multi-Landscape Atmospheric Backdrops */}
       <div className="ck-backdrop-stack" aria-hidden="true">
         {/* Layer 1: Dawn Mint-Blue & Apricot Painted Alpine Mountains (Hero) */}
@@ -154,10 +814,13 @@ export default function Landing() {
           className="ck-bg-layer ck-bg-dusk"
           style={prefersReduced ? { opacity: 0 } : { opacity: duskOpacity }}
         />
+
+        {/* Soft Moonlight Twilight Veil active in Dark Mode */}
+        <div className="ck-bg-night-veil" />
       </div>
 
       <div className="ck-content-layer">
-      <Navbar />
+      <Navbar theme={theme} onToggleTheme={handleToggleTheme} />
 
       {/* ================================================================
           HERO — Calm pastel sage-to-apricot atmospheric sky + split mockup
@@ -172,32 +835,15 @@ export default function Landing() {
             </span>
           </a>
 
-          <h1 className="ck-hero-h1" style={{ perspective: '700px' }}>
-            {['Every exam,', 'fairly marked.'].map((line, lineIdx) => (
-              <span key={line} style={{ display: 'block', overflow: 'hidden', padding: '0.08em 0' }}>
-                {line.split('').map((ch, i) => (
-                  <motion.span
-                    key={`${lineIdx}-${i}`}
-                    style={{
-                      display: 'inline-block',
-                      transformOrigin: 'bottom center',
-                      willChange: 'transform, opacity',
-                      whiteSpace: ch === ' ' ? 'pre' : 'normal',
-                    }}
-                    initial={prefersReduced ? false : { opacity: 0, y: 26, rotateX: 68 }}
-                    animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                    transition={{
-                      duration: 0.52,
-                      delay: (lineIdx * 0.22) + i * 0.026,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  >
-                    {ch === ' ' ? '\u00A0' : ch}
-                  </motion.span>
-                ))}
-              </span>
-            ))}
-          </h1>
+          <StandUpText
+            as="h1"
+            className="ck-hero-h1"
+            lines={['Every exam,', 'fairly marked.']}
+            inView={false}
+            prefersReduced={prefersReduced}
+            letterStagger={0.026}
+            lineDelay={0.22}
+          />
 
           <p className="ck-hero-sub">
             AI-assisted question generation, handwritten OCR evaluation, and local browser proctoring—designed calmly for students and educators.
@@ -230,8 +876,8 @@ export default function Landing() {
               }
             >
               <div className="ck-window-bar">
-                <span style={{ fontWeight: 500, color: '#0D1110' }}>{script.course}</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#0D7A5F' }}>
+                <span style={{ fontWeight: 500, color: 'var(--ck-ink)' }}>{script.course}</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: 'var(--ck-accent)' }}>
                   Script {scriptIdx + 1} of {SCRIPTS.length}
                 </span>
               </div>
@@ -242,14 +888,14 @@ export default function Landing() {
                   className="ck-script-paper"
                   style={prefersReduced ? undefined : { y: scriptY, willChange: 'transform' }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#64706D' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: 'var(--ck-subtle)' }}>
                     <span>NAME: {script.name.toUpperCase()}</span>
                     <span>ID: {script.roll}</span>
                   </div>
-                  <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.8rem' }}>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--ck-ink)', marginBottom: '0.8rem' }}>
                     Q1. {script.question}
                   </div>
-                  <p style={{ fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.22rem', lineHeight: 1.72, color: '#1F3A34', margin: 0 }}>
+                  <p style={{ fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.22rem', lineHeight: 1.72, color: 'var(--ck-body)', margin: 0 }}>
                     {script.answer}
                   </p>
                 </motion.div>
@@ -358,14 +1004,19 @@ export default function Landing() {
           </div>
 
           <div className="ck-split-header">
-            <h2 className="ck-h2">
-              No copy-paste.
-              <br />
-              No wandering eyes.
-            </h2>
-            <p style={{ fontSize: '0.96rem', color: '#5A6260', lineHeight: 1.65, maxWidth: '46ch', margin: 0 }}>
+            <StandUpText
+              lines={['No copy-paste.', 'No wandering eyes.']}
+              prefersReduced={prefersReduced}
+            />
+            <motion.p
+              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              style={{ fontSize: '0.96rem', color: 'var(--ck-muted)', lineHeight: 1.65, maxWidth: '46ch', margin: 0 }}
+            >
               Local MediaPipe verification runs in the candidate’s browser with full-screen focus checks and a clear integrity log for educators to review.
-            </p>
+            </motion.p>
           </div>
 
           <div className="ck-atmo-frame" ref={integrityRef} style={{ marginBottom: '2.5rem' }}>
@@ -474,8 +1125,8 @@ export default function Landing() {
               style={prefersReduced ? undefined : { y: logY, willChange: 'transform' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', padding: '0 0.2rem' }}>
-                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0D1110' }}>Integrity log</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#717A77' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--ck-ink)' }}>Integrity log</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: 'var(--ck-subtle)' }}>
                   CS-201 &middot; Test 2
                 </span>
               </div>
@@ -500,7 +1151,7 @@ export default function Landing() {
                           {ev.initials}
                         </span>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0D1110', lineHeight: 1.25 }}>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.25 }}>
                             {ev.name}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
@@ -520,7 +1171,7 @@ export default function Landing() {
                               <EvIcon size={10} />
                               {ev.pill}
                             </span>
-                            <span style={{ fontSize: '0.7rem', color: '#64706D' }}>{ev.detail}</span>
+                            <span style={{ fontSize: '0.7rem', color: 'var(--ck-subtle)' }}>{ev.detail}</span>
                           </div>
                         </div>
                       </div>
@@ -547,16 +1198,22 @@ export default function Landing() {
               { icon: Lock, title: 'Full-screen enforcement', desc: 'Monitors window focus and tab switches automatically with configurable strike limits.' },
               { icon: ScanFace, title: 'Browser-native vision', desc: 'MediaPipe runs locally so raw candidate webcam video never streams across the network.' },
               { icon: ShieldCheck, title: 'Human-first review', desc: 'Integrity logs highlight events for educator judgment rather than silently deducting marks.' },
-            ].map((f) => {
+            ].map((f, idx) => {
               const Icon = f.icon;
               return (
-                <div key={f.title}>
+                <motion.div
+                  key={f.title}
+                  initial={prefersReduced ? false : { opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{ duration: 0.5, delay: idx * 0.09, ease: [0.22, 1, 0.36, 1] }}
+                >
                   <div className="ck-icon-tile">
                     <Icon size={19} />
                   </div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>{f.title}</h3>
-                  <p style={{ fontSize: '0.9rem', color: '#5A6260', lineHeight: 1.6, margin: 0 }}>{f.desc}</p>
-                </div>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--ck-ink)', marginBottom: '0.4rem' }}>{f.title}</h3>
+                  <p style={{ fontSize: '0.9rem', color: 'var(--ck-muted)', lineHeight: 1.6, margin: 0 }}>{f.desc}</p>
+                </motion.div>
               );
             })}
           </div>
@@ -566,110 +1223,306 @@ export default function Landing() {
       {/* ================================================================
           02 ─── GRADING, OCR & PRACTICE
           ================================================================ */}
-      <section id="features" className="ck-section" style={{ paddingTop: '2.5rem' }}>
+      <section id="features" className="ck-section" style={{ paddingTop: '2.25rem', paddingBottom: '4rem' }}>
         <div className="ck-wrap">
-          <div className="ck-eyebrow">
+          <div className="ck-eyebrow" style={{ marginBottom: '0.85rem' }}>
             <span className="ck-eyebrow-num">02</span>
             <span className="ck-eyebrow-line" />
             <span>GRADING &amp; PRACTICE</span>
           </div>
 
-          <div className="ck-split-header">
-            <h2 className="ck-h2">
-              Built for the
-              <br />
-              whole classroom.
-            </h2>
-            <p style={{ fontSize: '0.96rem', color: '#5A6260', lineHeight: 1.65, maxWidth: '46ch', margin: 0 }}>
-              Combine handwritten photo uploads, dynamic AI practice sets, and crisp scorecards inside one unified workflow.
-            </p>
+          <div className="ck-split-header" style={{ marginBottom: '1.85rem' }}>
+            <StandUpText
+              lines={['Built for the', 'whole classroom.']}
+              style={{ fontSize: 'clamp(2.2rem, 4vw, 3.25rem)' }}
+              prefersReduced={prefersReduced}
+            />
+            <motion.p
+              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              style={{ fontSize: '0.92rem', color: 'var(--ck-muted)', lineHeight: 1.58, maxWidth: '42ch', margin: 0 }}
+            >
+              Handwritten answer OCR, live student exam previews, and class score analytics inside one calm workspace.
+            </motion.p>
           </div>
 
           <div className="ck-bento-3">
-            {/* OCR Card */}
-            <div className="ck-soft-card">
-              <div>
-                <div className="ck-icon-tile" style={{ backgroundColor: '#FFFFFF' }}>
-                  <FileScan size={19} />
-                </div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>Read from handwriting</h3>
-                <p style={{ fontSize: '0.88rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
-                  Snap a photo, upload an image, or press Ctrl+V right inside written questions.
-                </p>
-              </div>
-              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '1rem', border: '1px solid #E3E8E6', fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.14rem', color: '#1F3A34' }}>
-                “F = m × a — net force equals mass times acceleration.”
-              </div>
-            </div>
-
-            {/* Interactive Practice Card */}
-            <div className="ck-soft-card">
-              <div>
-                <div className="ck-icon-tile" style={{ backgroundColor: '#FFFFFF' }}>
-                  <Sparkles size={19} />
-                </div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>AI Practice Studio</h3>
-                <p style={{ fontSize: '0.88rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
-                  Students generate private timed sets by topic and difficulty anytime.
-                </p>
-              </div>
-              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '0.9rem', border: '1px solid #E3E8E6' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', marginBottom: '0.7rem' }}>
-                  {DIFFICULTIES.map((d) => (
+            {/* 1. Read From Handwriting — Real Torn Handwritten Paper Photos + Live OCR Output */}
+            <motion.div
+              className="ck-showcase-tray"
+              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.55, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="ck-ocr-stack">
+                {OCR_SAMPLES.map((sample, idx) => {
+                  const isSelected = ocrIdx === idx;
+                  return (
                     <button
-                      key={d}
+                      key={sample.id}
                       type="button"
-                      onClick={() => setPracticeDiff(d)}
+                      onClick={() => setOcrIdx(idx)}
+                      onMouseEnter={() => setOcrIdx(idx)}
+                      className={`ck-paper-wrap ${isSelected ? 'is-active' : ''}`}
                       style={{
-                        border: 'none',
-                        borderRadius: '7px',
-                        padding: '0.42rem 0.25rem',
-                        fontSize: '0.76rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        backgroundColor: practiceDiff === d ? '#0D7A5F' : '#F2F6F4',
-                        color: practiceDiff === d ? '#FFFFFF' : '#4B5552',
+                        transform: isSelected
+                          ? 'rotate(0deg) scale(1.02)'
+                          : `rotate(${sample.tilt})`,
                       }}
                     >
-                      {d}
+                      <span className="ck-read-badge">
+                        <Check size={9} strokeWidth={3} /> Read
+                      </span>
+                      <span className={`ck-paper-cutout ${sample.tornClass}`}>
+                        <img
+                          src={sample.img}
+                          alt={sample.alt}
+                          className="ck-paper-photo"
+                          loading="lazy"
+                        />
+                      </span>
                     </button>
-                  ))}
-                </div>
-                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#64706D', textAlign: 'center' }}>
-                  {practiceDiff} • MCQ + Written • Instant review
-                </div>
+                  );
+                })}
               </div>
-            </div>
 
-            {/* Score Breakdown Card */}
-            <div className="ck-soft-card">
-              <div>
-                <div className="ck-icon-tile" style={{ backgroundColor: '#FFFFFF' }}>
-                  <BarChart3 size={19} />
+              <div className="ck-ocr-output">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '0.24rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', fontWeight: 600, color: 'var(--ck-accent)' }}>
+                    <ScanLine size={12} />
+                    <span>Read from handwriting</span>
+                  </span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.6rem', fontWeight: 600, color: 'var(--ck-accent)', backgroundColor: 'var(--ck-accent-soft)', padding: '0.1rem 0.42rem', borderRadius: '9999px' }}>
+                    OCR ready
+                  </span>
                 </div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0D1110', marginBottom: '0.4rem' }}>Instant scorecards</h3>
-                <p style={{ fontSize: '0.88rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
-                  Objective and written splits with full per-question explanations.
-                </p>
+                <div style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--ck-ink)', lineHeight: 1.35, fontFamily: "'Inter', sans-serif" }}>
+                  {OCR_SAMPLES[ocrIdx].decoded}
+                </div>
               </div>
-              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '1rem', border: '1px solid #E3E8E6', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                {[
-                  { label: 'Q1 • Balanced BST', pct: '92%', w: '92%' },
-                  { label: 'Q2 • SQL Joins', pct: '74%', w: '74%' },
-                  { label: 'Q3 • Scheduling', pct: '85%', w: '85%' },
-                ].map((b) => (
-                  <div key={b.label}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#4B5552', marginBottom: '3px' }}>
-                      <span>{b.label}</span>
-                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0D7A5F' }}>{b.pct}</span>
-                    </div>
-                    <div style={{ height: '6px', borderRadius: '9999px', backgroundColor: '#EBF1EE', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: b.w, borderRadius: '9999px', backgroundColor: '#109976' }} />
-                    </div>
+            </motion.div>
+
+            {/* 2. Split Comparison — Your exam vs What students see + Language Switcher */}
+            <motion.div
+              className="ck-showcase-tray"
+              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="ck-split-topbar">
+                <span className="ck-split-badge">Your exam</span>
+                <span className="ck-split-badge">What students see</span>
+              </div>
+
+              <div
+                ref={splitBoxRef}
+                className="ck-split-viewport"
+                onPointerDown={handleSplitPointerDown}
+                role="slider"
+                aria-label="Drag to compare original exam and student language view"
+                aria-valuemin={14}
+                aria-valuemax={86}
+                aria-valuenow={Math.round(splitPct)}
+              >
+                <SplitExamPane
+                  view={EXAM_TRANSLATIONS.EN}
+                  clipPath={`inset(0 ${100 - splitPct}% 0 0)`}
+                />
+                <SplitExamPane
+                  view={EXAM_TRANSLATIONS[examLang] || EXAM_TRANSLATIONS.FR}
+                  clipPath={`inset(0 0 0 ${splitPct}%)`}
+                />
+
+                {/* Draggable Divider Line & Handle */}
+                <div className="ck-split-divider" style={{ left: `${splitPct}%` }}>
+                  <div className="ck-split-handle">
+                    <ChevronLeft size={10} strokeWidth={2.5} style={{ marginRight: '-2px' }} />
+                    <ChevronRight size={10} strokeWidth={2.5} style={{ marginLeft: '-2px' }} />
                   </div>
+                </div>
+              </div>
+
+              <div className="ck-lang-bar" role="tablist" aria-label="Preview exam language">
+                {LANG_CODES.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    role="tab"
+                    aria-selected={examLang === code}
+                    onClick={() => setExamLang(code)}
+                    className={`ck-lang-pill ${examLang === code ? 'is-active' : ''}`}
+                  >
+                    {code}
+                  </button>
                 ))}
               </div>
-            </div>
+            </motion.div>
+
+            {/* 3. Score Distribution Histogram + Hardest Questions */}
+            <motion.div
+              className="ck-showcase-tray"
+              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="ck-dist-card">
+                {/* Header */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.2 }}>
+                      Score distribution
+                    </div>
+                    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.63rem', color: 'var(--ck-subtle)', marginTop: '2px' }}>
+                      CS-201 &middot; 496 submissions
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '0.18rem 0.52rem',
+                      borderRadius: '9999px',
+                      backgroundColor: 'var(--ck-accent-soft)',
+                      border: '1px solid var(--ck-border-soft)',
+                      color: 'var(--ck-accent)',
+                      fontSize: '0.64rem',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <span style={{ letterSpacing: '1px', opacity: 0.7 }}>•••</span> Average 71%
+                  </span>
+                </div>
+
+                {/* Histogram Chart */}
+                <div style={{ position: 'relative', paddingTop: '0.25rem' }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '-2px',
+                      left: `${Math.min(72, Math.max(18, hoveredBucket * 10 + 5))}%`,
+                      transform: 'translateX(-50%)',
+                      backgroundColor: 'var(--ck-surface-solid)',
+                      border: '1px solid var(--ck-border-soft)',
+                      borderRadius: '8px',
+                      padding: '0.24rem 0.5rem',
+                      boxShadow: '0 6px 14px -6px rgba(13, 17, 16, 0.2)',
+                      zIndex: 4,
+                      pointerEvents: 'none',
+                      transition: 'left 160ms ease',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.64rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.15 }}>
+                      {SCORE_BUCKETS[hoveredBucket].range}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.6rem', color: 'var(--ck-muted)', marginTop: '1px' }}>
+                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--ck-accent)' }} />
+                      {SCORE_BUCKETS[hoveredBucket].count} students
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'flex-end', height: '94px', paddingTop: '1.7rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', color: '#94A3B8', paddingBottom: '2px' }}>
+                      <span>120</span>
+                      <span>60</span>
+                      <span>0</span>
+                    </div>
+
+                    <div style={{ flex: 1, position: 'relative', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', alignItems: 'flex-end', borderBottom: '1px solid #E2E8F0' }}>
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          left: '71%',
+                          top: '-3px',
+                          bottom: 0,
+                          borderLeft: '1.5px dashed rgba(13, 122, 95, 0.55)',
+                          pointerEvents: 'none',
+                          zIndex: 2,
+                        }}
+                      >
+                        <span style={{ position: 'absolute', top: '-3px', left: '-3.5px', width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#0D7A5F' }} />
+                      </div>
+
+                      {SCORE_BUCKETS.map((b, idx) => {
+                        const isHot = hoveredBucket === idx;
+                        const pctH = Math.max(8, Math.round((b.count / 124) * 100));
+                        return (
+                          <div
+                            key={b.range}
+                            onMouseEnter={() => setHoveredBucket(idx)}
+                            onClick={() => setHoveredBucket(idx)}
+                            title={`${b.range}: ${b.count} students`}
+                            className="ck-hist-bar"
+                            style={{
+                              height: `${pctH}%`,
+                              backgroundColor: isHot ? '#0D7A5F' : idx >= 5 ? '#A7D7C5' : '#D5EAE2',
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '1.45rem', marginTop: '3px', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', color: '#94A3B8' }}>
+                    <span>0</span>
+                    <span>50</span>
+                    <span>100</span>
+                  </div>
+                </div>
+
+                {/* Hardest Questions */}
+                <div style={{ borderTop: '1px solid var(--ck-border-soft)', paddingTop: '0.48rem' }}>
+                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', fontWeight: 600, color: 'var(--ck-subtle)', letterSpacing: '0.08em', marginBottom: '0.32rem' }}>
+                    HARDEST QUESTIONS
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+                    {[
+                      { q: '4', pct: '38%', w: '38%', bar: '#F59E0B' },
+                      { q: '7', pct: '52%', w: '52%', bar: '#FBBF24' },
+                    ].map((row) => (
+                      <div key={row.q} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.67rem' }}>
+                        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: 'var(--ck-body)', width: '10px' }}>
+                          {row.q}
+                        </span>
+                        <div style={{ flex: 1, height: '4.5px', borderRadius: '9999px', backgroundColor: 'var(--ck-surface-soft)', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: row.w, borderRadius: '9999px', backgroundColor: row.bar }} />
+                        </div>
+                        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.64rem', color: 'var(--ck-body)' }}>
+                          {row.pct}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Insight Callout Pills (single clean row) */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.22rem 0.52rem', borderRadius: '9999px', backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '0.63rem', fontWeight: 600 }}>
+                    <TrendingUp size={10} />
+                    <span>Q4 &middot; 38% avg</span>
+                  </div>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.22rem 0.52rem', borderRadius: '9999px', backgroundColor: '#FEE2E2', color: '#991B1B', fontSize: '0.63rem', fontWeight: 600 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#FCA5A5', color: '#7F1D1D', fontSize: '0.48rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #FFFFFF' }}>
+                        A
+                      </span>
+                      <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#FDBA74', color: '#7C2D12', fontSize: '0.48rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #FFFFFF', marginLeft: '-4px' }}>
+                        R
+                      </span>
+                    </span>
+                    <span>24 need help</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -685,14 +1538,14 @@ export default function Landing() {
             <span>PORTALS</span>
           </div>
 
-          <h2 className="ck-h2" style={{ marginBottom: '2.25rem' }}>
-            One platform.
-            <br />
-            Three dedicated roles.
-          </h2>
+          <StandUpText
+            lines={['One platform.', 'Three dedicated roles.']}
+            style={{ marginBottom: '2.25rem' }}
+            prefersReduced={prefersReduced}
+          />
 
           <div className="ck-portal-wrap">
-            <div className="ck-bento-3">
+            <div className="ck-bento-3" ref={portalGridRef}>
               {[
                 {
                   title: 'Students',
@@ -712,31 +1565,36 @@ export default function Landing() {
                   cta: 'Open admin console',
                   to: '/login/admin',
                 },
-              ].map((p) => (
-                <div key={p.title} className="ck-portal-card">
-                  <div>
-                    <h3 style={{ fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.85rem', fontWeight: 400, color: '#0D1110', marginBottom: '0.45rem' }}>
-                      {p.title}
-                    </h3>
-                    <p style={{ fontSize: '0.89rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
-                      {p.desc}
-                    </p>
-                  </div>
-                  <Link to={p.to} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.87rem', fontWeight: 600, color: '#0D7A5F', textDecoration: 'none' }}>
-                    {p.cta} <ArrowRight size={14} />
-                  </Link>
-                </div>
+              ].map((card, idx) => (
+                <PortalMeltCard
+                  key={card.title}
+                  card={card}
+                  idx={idx}
+                  scrollProgress={smoothPortal}
+                  prefersReduced={prefersReduced}
+                  isDark={theme === 'dark'}
+                />
               ))}
             </div>
 
-            <div className="ck-portal-card-emerald">
+            <motion.div
+              className="ck-portal-card-emerald"
+              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            >
               <div>
                 <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: '#B7F0DC', letterSpacing: '0.09em', marginBottom: '0.5rem' }}>
                   INCLUDED FOR LEARNERS
                 </div>
-                <h3 className="ck-serif" style={{ fontSize: 'clamp(1.85rem, 3vw, 2.5rem)', color: '#FFFFFF', lineHeight: 1.05, marginBottom: '0.45rem' }}>
-                  Cracko Practice Studio.
-                </h3>
+                <StandUpText
+                  as="h3"
+                  className="ck-serif"
+                  lines={['Cracko Practice Studio.']}
+                  style={{ fontSize: 'clamp(1.85rem, 3vw, 2.5rem)', color: '#FFFFFF', lineHeight: 1.05, marginBottom: '0.45rem' }}
+                  prefersReduced={prefersReduced}
+                />
                 <p style={{ fontSize: '0.94rem', color: 'rgba(255,255,255,0.82)', margin: 0, maxWidth: '46ch' }}>
                   Generate custom tests on any topic with instant grading and step-by-step explanations.
                 </p>
@@ -744,7 +1602,7 @@ export default function Landing() {
               <Link to="/signup/student" className="ck-btn ck-btn-white ck-btn-lg">
                 Create student account <ArrowRight size={15} />
               </Link>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -760,17 +1618,22 @@ export default function Landing() {
               <span className="ck-eyebrow-line" />
               <span>FAQ</span>
             </div>
-            <h2 className="ck-h2" style={{ marginBottom: '1rem' }}>
-              Frequently
-              <br />
-              asked questions
-            </h2>
-            <Link to="/signup/student" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: '#0D7A5F', textDecoration: 'none' }}>
+            <StandUpText
+              lines={['Frequently', 'asked questions']}
+              style={{ marginBottom: '1rem' }}
+              prefersReduced={prefersReduced}
+            />
+            <Link to="/signup/student" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--ck-accent)', textDecoration: 'none' }}>
               Get started with Cracko <ArrowRight size={14} />
             </Link>
           </div>
 
-          <div
+          <motion.div
+            className="ck-faq-card"
+            initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.08 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.72)',
               backdropFilter: 'blur(14px)',
@@ -792,7 +1655,7 @@ export default function Landing() {
                     aria-expanded={isOpen}
                   >
                     <span style={{ display: 'flex', alignItems: 'baseline', gap: '1rem' }}>
-                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.74rem', color: '#8A9491' }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.74rem', color: 'var(--ck-subtle)' }}>
                         0{idx + 1}
                       </span>
                       <span>{item.q}</span>
@@ -802,14 +1665,14 @@ export default function Landing() {
                     </span>
                   </button>
                   {isOpen && (
-                    <p style={{ padding: '0 0 1.3rem 2.25rem', fontSize: '0.92rem', lineHeight: 1.65, color: '#5A6260', margin: 0 }}>
+                    <p style={{ padding: '0 0 1.3rem 2.25rem', fontSize: '0.92rem', lineHeight: 1.65, color: 'var(--ck-muted)', margin: 0 }}>
                       {item.a}
                     </p>
                   )}
                 </div>
               );
             })}
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -818,26 +1681,39 @@ export default function Landing() {
           ================================================================ */}
       <section className="ck-closing">
         <div className="ck-wrap" style={{ position: 'relative', zIndex: 2 }}>
-          <h2 className="ck-serif" style={{ fontSize: 'clamp(2.65rem, 5vw, 4.15rem)', lineHeight: 1.0, color: '#0D1110', marginBottom: '1rem' }}>
-            Give every exam
-            <br />
-            calm clarity.
-          </h2>
-          <p style={{ fontSize: '1rem', color: '#4B5552', maxWidth: '46ch', margin: '0 auto 2rem' }}>
+          <StandUpText
+            lines={['Give every exam', 'calm clarity.']}
+            className="ck-serif"
+            style={{ fontSize: 'clamp(2.65rem, 5vw, 4.15rem)', lineHeight: 1.0, color: 'var(--ck-ink)', marginBottom: '1rem' }}
+            prefersReduced={prefersReduced}
+          />
+          <motion.p
+            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.08 }}
+            transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            style={{ fontSize: '1rem', color: 'var(--ck-muted)', maxWidth: '46ch', margin: '0 auto 2rem' }}
+          >
             Sign in as a student to practice right away, or open the educator console to publish your next assessment.
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '0.85rem' }}>
+          </motion.p>
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.08 }}
+            transition={{ duration: 0.5, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '0.85rem' }}
+          >
             <Link to="/signup/student" className="ck-btn ck-btn-emerald ck-btn-lg">
               Create student account <ArrowRight size={15} />
             </Link>
             <Link to="/signup/teacher" className="ck-btn ck-btn-text ck-btn-lg">
               Register as educator <ArrowRight size={15} />
             </Link>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      <Footer />
+      <Footer theme={theme} />
       </div>
     </div>
   );

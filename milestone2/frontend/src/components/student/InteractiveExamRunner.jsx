@@ -1562,12 +1562,12 @@ export default function InteractiveExamRunner({
                 padding: '0.9rem 1.5rem',
                 borderRadius: '12px',
                 border: 'none',
-                backgroundColor: '#4F46E5',
+                backgroundColor: '#0D7A5F',
                 color: '#FFFFFF',
                 fontSize: '0.95rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(79, 70, 229, 0.4)',
+                boxShadow: '0 4px 14px rgba(13, 122, 95, 0.38)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1722,12 +1722,12 @@ export default function InteractiveExamRunner({
                   padding: '0.6rem 1.25rem',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#4F46E5',
+                  backgroundColor: '#0D7A5F',
                   color: '#FFFFFF',
                   fontSize: '0.84375rem',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
+                  boxShadow: '0 2px 6px rgba(13, 122, 95, 0.3)',
                 }}
               >
                 I Understand &amp; Acknowledge
@@ -1741,9 +1741,9 @@ export default function InteractiveExamRunner({
       <header className="er-top-header">
         <div className="er-brand-group">
           <div className="er-logo-badge">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-              <path d="M6 12v5c3 3 9 3 12 0v-5" />
+            <svg width="19" height="19" viewBox="0 0 64 64" fill="none">
+              <path d="M40.5 19C37.3 16.3 33.1 15 28.5 15.6C20.4 16.6 14.5 23.5 14.5 32C14.5 40.5 20.4 47.4 28.5 48.4C33.1 49 37.3 47.7 40.5 45" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
+              <path d="M35 23.5L46 32L35 40.5" stroke="#D6F5EA" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
           <span className="er-logo-text">Cracko</span>
@@ -1779,13 +1779,13 @@ export default function InteractiveExamRunner({
               gap: '6px',
               padding: '0.45rem 1.15rem',
               borderRadius: '8px',
-              backgroundColor: '#4F46E5',
+              backgroundColor: '#0D7A5F',
               color: '#FFFFFF',
               fontWeight: 600,
               fontSize: '0.8125rem',
               border: 'none',
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(79, 70, 229, 0.3)',
+              boxShadow: '0 2px 6px rgba(13, 122, 95, 0.3)',
             }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -2168,7 +2168,7 @@ export default function InteractiveExamRunner({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8125rem', color: '#475569' }}>
-                          <span style={{ fontSize: '1.1rem', color: '#6366F1' }}>✨</span>
+                          <span style={{ fontSize: '1.1rem', color: '#0D7A5F' }}>✨</span>
                           <span>
                             <strong>Handwritten solution?</strong> Snap a live photo, upload an image, or paste with Ctrl+V — text will be transcribed automatically.
                           </span>
@@ -2245,7 +2245,7 @@ export default function InteractiveExamRunner({
                               bottom: '12px',
                               left: '50%',
                               transform: 'translateX(-50%)',
-                              backgroundColor: '#4F46E5',
+                              backgroundColor: '#0D7A5F',
                               color: '#FFF',
                               border: 'none',
                               padding: '8px 18px',
@@ -2312,7 +2312,7 @@ export default function InteractiveExamRunner({
                                       fontWeight: 800,
                                       padding: '2px 7px',
                                       borderRadius: '5px',
-                                      backgroundColor: isPdf ? '#EF4444' : '#4F46E5',
+                                      backgroundColor: isPdf ? '#EF4444' : '#0D7A5F',
                                       color: '#FFFFFF',
                                       letterSpacing: '0.05em',
                                       textTransform: 'uppercase',

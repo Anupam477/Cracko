@@ -777,7 +777,7 @@ export default function PreExamVerificationModal({
                         width: '32px',
                         height: '32px',
                         border: '3px solid rgba(255,255,255,0.2)',
-                        borderTopColor: '#6366F1',
+                        borderTopColor: '#0D7A5F',
                         borderRadius: '50%',
                         animation: 'spin 0.8s linear infinite',
                         margin: '0 auto 10px',
@@ -801,9 +801,9 @@ export default function PreExamVerificationModal({
                         fontSize: '0.75rem',
                         fontWeight: 600,
                         borderRadius: '6px',
-                        border: '1px solid #6366F1',
-                        backgroundColor: 'rgba(99, 102, 241, 0.15)',
-                        color: '#818CF8',
+                        border: '1px solid #0D7A5F',
+                        backgroundColor: 'rgba(13, 122, 95, 0.15)',
+                        color: '#10B981',
                         cursor: 'pointer',
                       }}
                     >
@@ -911,9 +911,9 @@ export default function PreExamVerificationModal({
                       fontSize: '0.71875rem',
                       fontWeight: 600,
                       borderRadius: '6px',
-                      border: '1px solid #6366F1',
-                      backgroundColor: '#EEF2FF',
-                      color: '#4F46E5',
+                      border: '1px solid #0D7A5F',
+                      backgroundColor: '#E3F2EC',
+                      color: '#0A614B',
                       cursor: cameraState === 'active' ? 'pointer' : 'not-allowed',
                       display: 'flex',
                       alignItems: 'center',
@@ -965,7 +965,7 @@ export default function PreExamVerificationModal({
                   type="checkbox"
                   checked={rulesAgreed}
                   onChange={(e) => setRulesAgreed(e.target.checked)}
-                  style={{ width: '17px', height: '17px', accentColor: '#6366F1', cursor: 'pointer' }}
+                  style={{ width: '17px', height: '17px', accentColor: '#0D7A5F', cursor: 'pointer' }}
                 />
                 <span>I've read the rules and I'm ready to start.</span>
               </label>
@@ -980,12 +980,12 @@ export default function PreExamVerificationModal({
                   padding: '0.85rem',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: rulesAgreed && isReadyToGo ? '#6366F1' : '#CBD5E1',
+                  backgroundColor: rulesAgreed && isReadyToGo ? '#0D7A5F' : '#CBD5E1',
                   color: '#FFFFFF',
                   fontSize: '0.9375rem',
                   fontWeight: 700,
                   cursor: rulesAgreed && isReadyToGo ? 'pointer' : 'not-allowed',
-                  boxShadow: rulesAgreed && isReadyToGo ? '0 4px 14px rgba(99, 102, 241, 0.35)' : 'none',
+                  boxShadow: rulesAgreed && isReadyToGo ? '0 4px 14px rgba(13, 122, 95, 0.35)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

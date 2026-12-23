@@ -5,6 +5,7 @@ import Input from '../components/Input';
 import PasswordInput from '../components/PasswordInput';
 import Button from '../components/Button';
 import Badge from '../components/Badge';
+import CrackoLogo from '../components/CrackoLogo';
 import { validateField, validateForm } from '../utils/validators';
 import { mockLoginApi, findUserByEmail } from '../utils/mockApi';
 
@@ -266,7 +267,7 @@ export default function Login({ roleOverride }) {
         to={`/signup/${role}`}
         style={{
           fontWeight: 600,
-          color: role === 'teacher' ? '#0E6B58' : '#2D5BD0',
+          color: '#0D7A5F',
         }}
       >
         Create account
@@ -284,83 +285,66 @@ export default function Login({ roleOverride }) {
       <div
         style={{
           minHeight: '100vh',
-          backgroundColor: '#0B1B33',
+          backgroundColor: '#F5F8F6',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           padding: '2rem 1rem',
-          backgroundImage: 'radial-gradient(circle at 50% 20%, rgba(45, 91, 208, 0.15) 0%, transparent 60%)',
+          backgroundImage:
+            'radial-gradient(65% 45% at 85% 5%, rgba(227, 242, 236, 0.85) 0%, transparent 70%), radial-gradient(50% 40% at 15% 95%, rgba(252, 232, 214, 0.45) 0%, transparent 70%)',
         }}
       >
         <div
           style={{
             maxWidth: '560px',
             width: '100%',
-            backgroundColor: '#FFFFFF',
-            borderRadius: '16px',
-            boxShadow: '0 20px 40px -8px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+            backgroundColor: 'rgba(255, 255, 255, 0.94)',
+            backdropFilter: 'blur(16px)',
+            borderRadius: '22px',
+            boxShadow: '0 24px 56px -24px rgba(13, 17, 16, 0.2), 0 4px 12px -2px rgba(13, 17, 16, 0.04)',
             overflow: 'hidden',
-            border: '1px solid #E1E6EE',
+            border: '1px solid rgba(13, 17, 16, 0.08)',
           }}
         >
           {/* Top Decorative Header */}
           <div
             style={{
-              padding: '1.75rem 2rem 1.25rem',
-              borderBottom: '1px solid #E1E6EE',
-              backgroundColor: '#F7F9FC',
+              padding: '1.35rem 1.85rem',
+              borderBottom: '1px solid #E2E8E5',
+              backgroundColor: '#FAFDFB',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: '0.75rem',
+              flexWrap: 'wrap',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '8px',
-                  backgroundColor: '#0B1B33',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FFFFFF',
-                }}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-                </svg>
-              </div>
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: 700, color: '#0B1B33' }}>
-                Cracko
-              </span>
-            </div>
+            <CrackoLogo size={30} />
             <Badge variant={isApproved ? 'success' : isRejected ? 'danger' : (role === 'teacher' ? 'teacher' : 'student')}>
               {isApproved ? 'Access Authorized' : isRejected ? 'Entry Denied' : (role === 'teacher' ? 'Faculty Verification Queue' : 'Proctor Review Queue')}
             </Badge>
           </div>
 
           {/* Body Content */}
-          <div style={{ padding: '2.5rem 2rem' }}>
+          <div style={{ padding: '2.25rem 1.85rem' }}>
             {/* Pulsing Visual / Icon Indicator */}
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
               {isPending && (
                 <div
                   style={{
                     position: 'relative',
-                    width: '76px',
-                    height: '76px',
+                    width: '74px',
+                    height: '74px',
                     borderRadius: '50%',
-                    backgroundColor: '#E6EDFB',
+                    backgroundColor: '#E3F2EC',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '2px solid #BFD0F3',
-                    boxShadow: '0 0 0 8px rgba(45, 91, 208, 0.08)',
+                    border: '2px solid #B5DBD0',
+                    boxShadow: '0 0 0 8px rgba(13, 122, 95, 0.08)',
                   }}
                 >
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2D5BD0" strokeWidth="2">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0D7A5F" strokeWidth="2">
                     <circle cx="12" cy="12" r="10" />
                     <polyline points="12 6 12 12 16 14" />
                   </svg>
@@ -372,7 +356,7 @@ export default function Login({ roleOverride }) {
                       width: '14px',
                       height: '14px',
                       borderRadius: '50%',
-                      backgroundColor: '#2D5BD0',
+                      backgroundColor: '#10B981',
                       border: '2px solid #FFFFFF',
                     }}
                   />
@@ -382,18 +366,18 @@ export default function Login({ roleOverride }) {
               {isApproved && (
                 <div
                   style={{
-                    width: '76px',
-                    height: '76px',
+                    width: '74px',
+                    height: '74px',
                     borderRadius: '50%',
-                    backgroundColor: '#E3F1EC',
+                    backgroundColor: '#E3F2EC',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '2px solid #B7DACD',
-                    boxShadow: '0 0 0 8px rgba(47, 125, 91, 0.1)',
+                    border: '2px solid #B5DBD0',
+                    boxShadow: '0 0 0 8px rgba(13, 122, 95, 0.1)',
                   }}
                 >
-                  <svg width="38" height="38" viewBox="0 0 20 20" fill="#2F7D5B">
+                  <svg width="36" height="36" viewBox="0 0 20 20" fill="#0D7A5F">
                     <path
                       fillRule="evenodd"
                       d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -406,8 +390,8 @@ export default function Login({ roleOverride }) {
               {isRejected && (
                 <div
                   style={{
-                    width: '76px',
-                    height: '76px',
+                    width: '74px',
+                    height: '74px',
                     borderRadius: '50%',
                     backgroundColor: '#FDF2F2',
                     display: 'flex',
@@ -417,7 +401,7 @@ export default function Login({ roleOverride }) {
                     boxShadow: '0 0 0 8px rgba(184, 67, 63, 0.1)',
                   }}
                 >
-                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#B8433F" strokeWidth="2.2">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B8433F" strokeWidth="2.2">
                     <circle cx="12" cy="12" r="10" />
                     <line x1="15" y1="9" x2="9" y2="15" />
                     <line x1="9" y1="9" x2="15" y2="15" />
@@ -427,13 +411,14 @@ export default function Login({ roleOverride }) {
             </div>
 
             {/* Status Titles */}
-            <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+            <div style={{ textAlign: 'center', marginBottom: '1.65rem' }}>
               <h2
                 style={{
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: '1.65rem',
-                  color: '#0B1B33',
-                  marginBottom: '0.5rem',
+                  fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif",
+                  fontSize: '1.95rem',
+                  fontWeight: 400,
+                  color: '#0D1110',
+                  marginBottom: '0.45rem',
                 }}
               >
                 {isApproved
@@ -442,9 +427,9 @@ export default function Login({ roleOverride }) {
                   ? (role === 'teacher' ? 'Faculty Access Denied' : 'Examination Access Denied')
                   : (role === 'teacher' ? 'Faculty Account Review in Progress' : 'Test Admission Review in Progress')}
               </h2>
-              <p style={{ fontSize: '0.925rem', color: '#5F6B7D', lineHeight: 1.55, margin: 0 }}>
+              <p style={{ fontSize: '0.92rem', color: '#5A6260', lineHeight: 1.55, margin: 0 }}>
                 {isApproved
-                  ? (role === 'teacher' ? 'Your faculty credentials have been verified by the administrator. Entering educator portal...' : 'Your identity has been verified by the administrator. Entering examination room...')
+                  ? (role === 'teacher' ? 'Your faculty credentials have been verified by the administrator. Entering educator console...' : 'Your identity has been verified by the administrator. Entering examination room...')
                   : isRejected
                   ? (role === 'teacher' ? 'The institutional administrator has declined educator registration.' : 'The institutional administrator has declined entry for this session.')
                   : (role === 'teacher' ? 'Your faculty registration has been recorded. An approval request was dispatched to the administrator console.' : 'Your login has been recorded. An admission request was dispatched to the administrator console for approval.')}
@@ -454,49 +439,49 @@ export default function Login({ roleOverride }) {
             {/* Candidate & Session Details Card */}
             <div
               style={{
-                backgroundColor: '#F7F9FC',
-                borderRadius: '10px',
-                border: '1px solid #E1E6EE',
-                padding: '1.25rem 1.5rem',
-                marginBottom: '1.75rem',
+                backgroundColor: '#F5F8F6',
+                borderRadius: '14px',
+                border: '1px solid #E2E8E5',
+                padding: '1.15rem 1.35rem',
+                marginBottom: '1.5rem',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: '1rem',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gap: '0.9rem',
               }}
             >
               <div>
-                <span style={{ fontSize: '0.75rem', color: '#5F6B7D', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.68rem', color: '#5A6260', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {role === 'teacher' ? 'Faculty Name' : 'Candidate Name'}
                 </span>
-                <strong style={{ fontSize: '0.9375rem', color: '#0B1B33' }}>
+                <strong style={{ fontSize: '0.9375rem', color: '#0D1110' }}>
                   {admissionState.user?.name || (role === 'teacher' ? 'Educator' : 'Enrolled Student')}
                 </strong>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.75rem', color: '#5F6B7D', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.68rem', color: '#5A6260', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {role === 'teacher' ? 'Faculty ID' : 'Roll / Identifier'}
                 </span>
-                <span style={{ fontSize: '0.9375rem', color: role === 'teacher' ? '#0E6B58' : '#2D5BD0', fontWeight: 600 }}>
-                  {admissionState.user?.identifier || (role === 'teacher' ? 'FAC-2026' : '36FFHFHGF')}
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.9rem', color: '#0D7A5F', fontWeight: 600 }}>
+                  {admissionState.user?.identifier || (role === 'teacher' ? 'FAC-2026' : 'STU-2026')}
                 </span>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.75rem', color: '#5F6B7D', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.68rem', color: '#5A6260', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {role === 'teacher' ? 'Faculty Email' : 'Registered Email'}
                 </span>
-                <span style={{ fontSize: '0.875rem', color: '#14233C' }}>
+                <span style={{ fontSize: '0.875rem', color: '#0D1110' }}>
                   {admissionState.user?.email}
                 </span>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.75rem', color: '#5F6B7D', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.68rem', color: '#5A6260', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {role === 'teacher' ? 'Assigned Department' : 'Exam Room'}
                 </span>
-                <span style={{ fontSize: '0.875rem', color: '#14233C', fontWeight: 600 }}>
-                  {role === 'teacher' ? (admissionState.user?.department || 'Academic Department') : 'AI-Milestone Exam 2026'}
+                <span style={{ fontSize: '0.875rem', color: '#0D1110', fontWeight: 600 }}>
+                  {role === 'teacher' ? (admissionState.user?.department || 'Academic Department') : 'Cracko Exam Portal'}
                 </span>
               </div>
             </div>
@@ -505,14 +490,14 @@ export default function Login({ roleOverride }) {
             {isPending && (
               <div
                 style={{
-                  backgroundColor: '#E6EDFB',
-                  border: '1px solid #BFD0F3',
-                  borderRadius: '8px',
+                  backgroundColor: '#E3F2EC',
+                  border: '1px solid #B5DBD0',
+                  borderRadius: '12px',
                   padding: '0.9rem 1.1rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '12px',
-                  marginBottom: '1.75rem',
+                  marginBottom: '1.5rem',
                 }}
               >
                 <div
@@ -520,13 +505,13 @@ export default function Login({ roleOverride }) {
                     width: '10px',
                     height: '10px',
                     borderRadius: '50%',
-                    backgroundColor: '#2D5BD0',
-                    boxShadow: '0 0 0 4px rgba(45, 91, 208, 0.25)',
+                    backgroundColor: '#0D7A5F',
+                    boxShadow: '0 0 0 4px rgba(13, 122, 95, 0.22)',
                     flexShrink: 0,
                   }}
                 />
-                <div style={{ fontSize: '0.84375rem', color: '#18335C', lineHeight: 1.45 }}>
-                  <strong>Live connection active.</strong> Keep this tab open. When the administrator clicks <em>Accept</em> in their console, your exam will launch automatically.
+                <div style={{ fontSize: '0.84375rem', color: '#0A614B', lineHeight: 1.45 }}>
+                  <strong>Live connection active.</strong> Keep this tab open. When the administrator clicks <em>Accept</em> in their console, your portal will launch automatically.
                 </div>
               </div>
             )}
@@ -569,11 +554,11 @@ export default function Login({ roleOverride }) {
 
               {isApproved && (
                 <Button
-                  variant={role === 'teacher' ? 'teacher' : 'success'}
+                  variant={role}
                   fullWidth
                   onClick={() => navigate(`/dashboard/${admissionState.user?.role || role || 'student'}`)}
                 >
-                  {role === 'teacher' ? 'Open Educator Studio →' : 'Join Exam Now →'}
+                  {role === 'teacher' ? 'Open Educator Studio →' : 'Open Student Portal →'}
                 </Button>
               )}
 

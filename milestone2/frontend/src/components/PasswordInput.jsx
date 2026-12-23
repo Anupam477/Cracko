@@ -38,24 +38,24 @@ export default function PasswordInput({
   const getFocusRing = () => {
     switch (roleAccent) {
       case 'teacher':
-        return 'rgba(14, 107, 88, 0.22)';
+        return 'rgba(11, 110, 86, 0.2)';
       case 'admin':
-        return 'rgba(34, 38, 46, 0.22)';
+        return 'rgba(20, 26, 24, 0.18)';
       case 'student':
       default:
-        return 'rgba(45, 91, 208, 0.22)';
+        return 'rgba(13, 122, 95, 0.2)';
     }
   };
 
   const getBorderColor = () => {
     switch (roleAccent) {
       case 'teacher':
-        return '#0E6B58';
+        return '#0B6E56';
       case 'admin':
-        return '#22262E';
+        return '#141A18';
       case 'student':
       default:
-        return '#2D5BD0';
+        return '#0D7A5F';
     }
   };
 
@@ -73,9 +73,9 @@ export default function PasswordInput({
         <label
           htmlFor={id}
           style={{
-            fontSize: '0.875rem',
+            fontSize: '0.86rem',
             fontWeight: 500,
-            color: '#14233C',
+            color: '#0D1110',
             display: 'inline-block',
           }}
         >
@@ -106,14 +106,14 @@ export default function PasswordInput({
           aria-describedby={hasError ? errorId : helperText ? helperId : undefined}
           style={{
             width: '100%',
-            height: '42px',
-            padding: '0 2.75rem 0 0.875rem',
+            height: '43px',
+            padding: '0 2.75rem 0 0.9rem',
             fontSize: '0.9375rem',
             fontFamily: 'var(--font-body)',
-            color: '#14233C',
+            color: '#0D1110',
             backgroundColor: '#FFFFFF',
-            border: `1px solid ${hasError ? '#B8433F' : '#E1E6EE'}`,
-            borderRadius: '6px',
+            border: `1px solid ${hasError ? '#B8433F' : '#DCE4E0'}`,
+            borderRadius: '10px',
             outline: 'none',
             transition: 'border-color 150ms ease, box-shadow 150ms ease',
             boxShadow: hasError ? '0 0 0 2px rgba(184, 67, 63, 0.12)' : 'none',
@@ -126,7 +126,7 @@ export default function PasswordInput({
           }}
           onBlurCapture={(e) => {
             if (!hasError) {
-              e.currentTarget.style.borderColor = '#E1E6EE';
+              e.currentTarget.style.borderColor = '#DCE4E0';
               e.currentTarget.style.boxShadow = 'none';
             }
           }}

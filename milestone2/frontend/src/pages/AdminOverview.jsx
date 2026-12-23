@@ -1,7 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import '../styles/admin.css';
+import AdminSidebar from '../components/AdminSidebar';
+import { PortalHeaderBar } from '../components/PortalAccountBar';
 import {
+  clearActiveSession,
   getStoredUsers,
   saveStoredUsers,
   resolveAdmissionRequest,
@@ -127,6 +130,30 @@ export default function AdminOverview() {
     showToast(`Approved all ${pendingUsers.length} pending candidate(s).`);
   };
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const adminNotifications = useMemo(
+    () =>
+      pendingUsers.slice(0, 4).map((u) => ({
+        id: `adm-${u.id}`,
+        title: `Approval pending: ${u.name}`,
+        detail: `${(u.role || 'student').toUpperCase()} • ${u.email}`,
+        time: 'Pending',
+      })),
+    [pendingUsers]
+  );
+
+  const adminHeaderUser = {
+    name: 'Platform Admin',
+    email: 'admin@cracko.edu',
+    department: 'Institutional Governance',
+    college: 'Cracko Partner Institution',
+    role: 'admin',
+    roleTitle: 'Administrator',
+    initials: 'PA',
+  };
+
   const isDark = theme === 'dark';
 
   return (
@@ -138,17 +165,17 @@ export default function AdminOverview() {
             position: 'fixed',
             bottom: '24px',
             right: '24px',
-            backgroundColor: '#0B1B33',
+            backgroundColor: '#0D1110',
             color: '#FFFFFF',
             padding: '0.8rem 1.4rem',
-            borderRadius: '8px',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+            borderRadius: '10px',
+            boxShadow: '0 10px 28px rgba(13, 17, 16, 0.28)',
             fontSize: '0.875rem',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
-            border: '1px solid rgba(45, 91, 208, 0.4)',
+            border: '1px solid rgba(16, 185, 129, 0.38)',
           }}
         >
           <span style={{ color: '#10B981' }}>✓</span>
@@ -157,197 +184,56 @@ export default function AdminOverview() {
       )}
 
       {/* Sidebar Navigation */}
-      <aside className="admin-sidebar">
-        <div>
-          <div className="admin-sidebar-header">
-            <Link to="/" className="admin-brand">
-              <div className="admin-brand-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                </svg>
-              </div>
-              <div>
-                <span className="admin-brand-text">Cracko</span>
-                <span className="admin-brand-badge">ADMIN</span>
-              </div>
-            </Link>
-          </div>
-
-          <div className="admin-sidebar-nav">
-            <div className="admin-nav-section-title">Platform</div>
-
-            <Link to="/admin/overview" className="admin-nav-item active">
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="3" width="7" height="9" rx="1" />
-                <rect x="14" y="3" width="7" height="5" rx="1" />
-                <rect x="14" y="12" width="7" height="9" rx="1" />
-                <rect x="3" y="16" width="7" height="5" rx="1" />
-              </svg>
-              <span>Overview</span>
-            </Link>
-
-            <Link to="/admin/users" className="admin-nav-item">
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-              <span>Users & Approvals</span>
-              {pendingUsers.length > 0 && (
-                <span className="admin-nav-badge">{pendingUsers.length}</span>
-              )}
-            </Link>
-
-            <div className="admin-nav-section-title" style={{ marginTop: '1.25rem' }}>Governance</div>
-
-            <a href="#proctoring" onClick={(e) => e.preventDefault()} className="admin-nav-item" style={{ opacity: 0.65 }}>
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <span>Proctoring Audit</span>
-            </a>
-
-            <a href="#settings" onClick={(e) => e.preventDefault()} className="admin-nav-item" style={{ opacity: 0.65 }}>
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-              <span>Platform Security</span>
-            </a>
-          </div>
-        </div>
-
-        {/* Sidebar Footer Identity Card */}
-        <div className="admin-sidebar-footer">
-          <div className="admin-profile-card">
-            <div className="admin-avatar">PA</div>
-            <div className="admin-user-info">
-              <div className="admin-user-name">Platform Admin</div>
-              <div className="admin-user-role">Administrator</div>
-            </div>
-            <button
-              title="Logout"
-              onClick={() => navigate('/login/admin')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#7A8CA5',
-                cursor: 'pointer',
-                padding: '4px',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </aside>
+      <AdminSidebar
+        activeRoute="overview"
+        pendingCount={pendingUsers.length}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
+      />
 
       {/* Main Overview Body */}
       <main className="admin-main">
-        {/* Top Header Bar */}
-        <header className="admin-topbar">
-          <nav className="admin-breadcrumbs">
-            <Link to="/admin/overview">Platform Admin</Link>
-            <span className="admin-breadcrumbs-separator">/</span>
-            <span className="admin-breadcrumbs-active">Overview</span>
-          </nav>
-
-          <div className="admin-topbar-actions">
-            {/* Live Sync Badge */}
+        {/* Shared Cracko Top Header Bar */}
+        <PortalHeaderBar
+          portalName="Admin Console"
+          sectionTitle="Overview"
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+          activeUser={adminHeaderUser}
+          notifications={adminNotifications}
+          onSignOut={() => {
+            clearActiveSession();
+            navigate('/login/admin');
+          }}
+          extraLeft={
             <div className="live-sync-indicator" title="Automatic real-time sync with platform database">
               <span className="live-sync-dot" />
-              <span>Real-Time Sync Active</span>
+              <span>Live Sync</span>
             </div>
-
-            {/* Theme Switcher Button */}
-            <button
-              className="btn-theme-toggle"
-              onClick={toggleTheme}
-              title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
-            >
-              {theme === 'light' ? (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              ) : (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
-
-            {/* Platform Admin Profile Pill */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: '8px' }}>
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  backgroundColor: '#C2410C',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.75rem',
-                }}
-              >
-                PA
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: isDark ? '#FFFFFF' : '#0B1B33', lineHeight: 1.2 }}>
-                  Platform Admin
-                </span>
-                <span style={{ fontSize: '0.68rem', color: isDark ? '#94A3B8' : '#64748B' }}>
-                  Administrator
-                </span>
-              </div>
-            </div>
-          </div>
-        </header>
+          }
+        />
 
         {/* Content Body */}
         <div style={{ padding: '2rem 2.25rem', flex: 1 }}>
           {/* Page Heading */}
           <div style={{ marginBottom: '1.75rem' }}>
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: '#D97706',
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                display: 'block',
-                marginBottom: '4px',
-              }}
-            >
-              ADMIN CONSOLE
+            <span className="ck-app-eyebrow" style={{ display: 'block', marginBottom: '4px' }}>
+              01 &middot; ADMIN CONSOLE
             </span>
             <h1
+              className="ck-app-title"
               style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: '1.9rem',
-                color: isDark ? '#FFFFFF' : '#0B1B33',
+                fontSize: '2.15rem',
+                color: isDark ? '#FFFFFF' : '#0D1110',
                 margin: '0 0 0.35rem',
               }}
             >
               Platform overview
             </h1>
-            <p style={{ fontSize: '0.9rem', color: isDark ? '#94A3B8' : '#5F6B7D', margin: 0 }}>
+            <p style={{ fontSize: '0.9rem', color: isDark ? '#94A3B8' : '#5A6260', margin: 0 }}>
               Review signups and keep track of activity across Cracko.
             </p>
           </div>
@@ -366,14 +252,14 @@ export default function AdminOverview() {
               style={{
                 backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                 borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                 padding: '1.35rem 1.5rem',
                 boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
                 position: 'relative',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5A6260' }}>
                   Pending approvals
                 </span>
                 <div
@@ -398,7 +284,7 @@ export default function AdminOverview() {
                   fontSize: '2rem',
                   fontWeight: 700,
                   fontFamily: 'var(--font-heading)',
-                  color: isDark ? '#FFFFFF' : '#0B1B33',
+                  color: isDark ? '#FFFFFF' : '#0D1110',
                   lineHeight: 1,
                   marginBottom: '0.5rem',
                 }}
@@ -415,13 +301,13 @@ export default function AdminOverview() {
               style={{
                 backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                 borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                 padding: '1.35rem 1.5rem',
                 boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5A6260' }}>
                   Students
                 </span>
                 <div
@@ -429,11 +315,11 @@ export default function AdminOverview() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: 'rgba(45, 91, 208, 0.12)',
+                    backgroundColor: 'rgba(13, 122, 95, 0.12)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#2D5BD0',
+                    color: '#0D7A5F',
                   }}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -447,14 +333,14 @@ export default function AdminOverview() {
                   fontSize: '2rem',
                   fontWeight: 700,
                   fontFamily: 'var(--font-heading)',
-                  color: isDark ? '#FFFFFF' : '#0B1B33',
+                  color: isDark ? '#FFFFFF' : '#0D1110',
                   lineHeight: 1,
                   marginBottom: '0.5rem',
                 }}
               >
                 {studentStats.total}
               </div>
-              <div style={{ fontSize: '0.78rem', color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+              <div style={{ fontSize: '0.78rem', color: isDark ? '#94A3B8' : '#5A6260' }}>
                 {studentStats.pending} pending · {studentStats.rejected} rejected
               </div>
             </div>
@@ -464,13 +350,13 @@ export default function AdminOverview() {
               style={{
                 backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                 borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                 padding: '1.35rem 1.5rem',
                 boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5A6260' }}>
                   Teachers
                 </span>
                 <div
@@ -498,14 +384,14 @@ export default function AdminOverview() {
                   fontSize: '2rem',
                   fontWeight: 700,
                   fontFamily: 'var(--font-heading)',
-                  color: isDark ? '#FFFFFF' : '#0B1B33',
+                  color: isDark ? '#FFFFFF' : '#0D1110',
                   lineHeight: 1,
                   marginBottom: '0.5rem',
                 }}
               >
                 {teacherStats.total}
               </div>
-              <div style={{ fontSize: '0.78rem', color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+              <div style={{ fontSize: '0.78rem', color: isDark ? '#94A3B8' : '#5A6260' }}>
                 {teacherStats.pending} pending · {teacherStats.rejected} rejected
               </div>
             </div>
@@ -515,13 +401,13 @@ export default function AdminOverview() {
               style={{
                 backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                 borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                 padding: '1.35rem 1.5rem',
                 boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isDark ? '#94A3B8' : '#5A6260' }}>
                   Tests created
                 </span>
                 <div
@@ -547,14 +433,14 @@ export default function AdminOverview() {
                   fontSize: '2rem',
                   fontWeight: 700,
                   fontFamily: 'var(--font-heading)',
-                  color: isDark ? '#FFFFFF' : '#0B1B33',
+                  color: isDark ? '#FFFFFF' : '#0D1110',
                   lineHeight: 1,
                   marginBottom: '0.5rem',
                 }}
               >
                 3
               </div>
-              <div style={{ fontSize: '0.78rem', color: isDark ? '#94A3B8' : '#5F6B7D' }}>
+              <div style={{ fontSize: '0.78rem', color: isDark ? '#94A3B8' : '#5A6260' }}>
                 3 published · 0 practice sets
               </div>
             </div>
@@ -573,7 +459,7 @@ export default function AdminOverview() {
               style={{
                 backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                 borderRadius: '12px',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                 boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
                 overflow: 'hidden',
                 display: 'flex',
@@ -584,7 +470,7 @@ export default function AdminOverview() {
               <div
                 style={{
                   padding: '1.25rem 1.5rem',
-                  borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                  borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -597,13 +483,13 @@ export default function AdminOverview() {
                     style={{
                       fontFamily: 'var(--font-heading)',
                       fontSize: '1.15rem',
-                      color: isDark ? '#FFFFFF' : '#0B1B33',
+                      color: isDark ? '#FFFFFF' : '#0D1110',
                       margin: '0 0 2px',
                     }}
                   >
                     Approval queue
                   </h3>
-                  <p style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#5F6B7D', margin: 0 }}>
+                  <p style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#5A6260', margin: 0 }}>
                     New teachers and students can't sign in until approved.
                   </p>
                 </div>
@@ -655,10 +541,10 @@ export default function AdminOverview() {
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
                     </div>
-                    <h4 style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0B1B33', marginBottom: '0.25rem' }}>
+                    <h4 style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0D1110', marginBottom: '0.25rem' }}>
                       All signups reviewed
                     </h4>
-                    <p style={{ fontSize: '0.84375rem', color: isDark ? '#94A3B8' : '#5F6B7D', margin: 0 }}>
+                    <p style={{ fontSize: '0.84375rem', color: isDark ? '#94A3B8' : '#5A6260', margin: 0 }}>
                       No candidate accounts currently waiting in the approval queue.
                     </p>
                   </div>
@@ -675,7 +561,7 @@ export default function AdminOverview() {
                           style={{
                             backgroundColor: isDark ? '#131E31' : '#F8FAFD',
                             borderRadius: '10px',
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                             padding: '1rem 1.25rem',
                             display: 'flex',
                             alignItems: 'center',
@@ -708,7 +594,7 @@ export default function AdminOverview() {
 
                             <div style={{ minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-                                <strong style={{ fontSize: '0.9375rem', color: isDark ? '#FFFFFF' : '#0B1B33' }}>
+                                <strong style={{ fontSize: '0.9375rem', color: isDark ? '#FFFFFF' : '#0D1110' }}>
                                   {user.name}
                                 </strong>
                                 <span
@@ -726,7 +612,7 @@ export default function AdminOverview() {
                                 </span>
                               </div>
 
-                              <div style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#5F6B7D', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              <div style={{ fontSize: '0.8rem', color: isDark ? '#94A3B8' : '#5A6260', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {user.email} · {user.college || 'Institution'} · {user.identifier} · {user.joinedDisplay || 'Recently'}
                               </div>
                             </div>
@@ -787,7 +673,7 @@ export default function AdminOverview() {
                 style={{
                   backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                   borderRadius: '12px',
-                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                   boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
                   padding: '1.25rem 1.5rem',
                 }}
@@ -796,7 +682,7 @@ export default function AdminOverview() {
                   style={{
                     fontFamily: 'var(--font-heading)',
                     fontSize: '1.15rem',
-                    color: isDark ? '#FFFFFF' : '#0B1B33',
+                    color: isDark ? '#FFFFFF' : '#0D1110',
                     marginBottom: '1rem',
                   }}
                 >
@@ -812,16 +698,16 @@ export default function AdminOverview() {
                       padding: '0.75rem 0.9rem',
                       borderRadius: '8px',
                       backgroundColor: isDark ? '#131E31' : '#F8FAFD',
-                      border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #E1E6EE',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #E2E8E5',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ fontSize: '1rem' }}>📄</span>
-                      <span style={{ fontSize: '0.875rem', color: isDark ? '#E2E8F0' : '#14233C', fontWeight: 500 }}>
+                      <span style={{ fontSize: '0.875rem', color: isDark ? '#E2E8F0' : '#0D1110', fontWeight: 500 }}>
                         Test attempts
                       </span>
                     </div>
-                    <strong style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0B1B33' }}>
+                    <strong style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0D1110' }}>
                       2
                     </strong>
                   </div>
@@ -834,16 +720,16 @@ export default function AdminOverview() {
                       padding: '0.75rem 0.9rem',
                       borderRadius: '8px',
                       backgroundColor: isDark ? '#131E31' : '#F8FAFD',
-                      border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #E1E6EE',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #E2E8E5',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ fontSize: '1rem' }}>✨</span>
-                      <span style={{ fontSize: '0.875rem', color: isDark ? '#E2E8F0' : '#14233C', fontWeight: 500 }}>
+                      <span style={{ fontSize: '0.875rem', color: isDark ? '#E2E8F0' : '#0D1110', fontWeight: 500 }}>
                         AI practice sets generated
                       </span>
                     </div>
-                    <strong style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0B1B33' }}>
+                    <strong style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0D1110' }}>
                       0
                     </strong>
                   </div>
@@ -856,16 +742,16 @@ export default function AdminOverview() {
                       padding: '0.75rem 0.9rem',
                       borderRadius: '8px',
                       backgroundColor: isDark ? '#131E31' : '#F8FAFD',
-                      border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #E1E6EE',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid #E2E8E5',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ fontSize: '1rem' }}>📖</span>
-                      <span style={{ fontSize: '0.875rem', color: isDark ? '#E2E8F0' : '#14233C', fontWeight: 500 }}>
+                      <span style={{ fontSize: '0.875rem', color: isDark ? '#E2E8F0' : '#0D1110', fontWeight: 500 }}>
                         Published tests
                       </span>
                     </div>
-                    <strong style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0B1B33' }}>
+                    <strong style={{ fontSize: '1rem', color: isDark ? '#FFFFFF' : '#0D1110' }}>
                       3
                     </strong>
                   </div>
@@ -877,7 +763,7 @@ export default function AdminOverview() {
                 style={{
                   backgroundColor: isDark ? '#0E1726' : '#FFFFFF',
                   borderRadius: '12px',
-                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E1E6EE',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8E5',
                   boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 8px rgba(11, 27, 51, 0.04)',
                   padding: '1.25rem 1.5rem',
                 }}
@@ -887,7 +773,7 @@ export default function AdminOverview() {
                     style={{
                       fontFamily: 'var(--font-heading)',
                       fontSize: '1.15rem',
-                      color: isDark ? '#FFFFFF' : '#0B1B33',
+                      color: isDark ? '#FFFFFF' : '#0D1110',
                       margin: 0,
                     }}
                   >
@@ -897,7 +783,7 @@ export default function AdminOverview() {
                     to="/admin/users"
                     style={{
                       fontSize: '0.8rem',
-                      color: '#2D5BD0',
+                      color: '#0D7A5F',
                       textDecoration: 'none',
                       fontWeight: 600,
                     }}
@@ -922,7 +808,7 @@ export default function AdminOverview() {
                           padding: '0.65rem 0.8rem',
                           borderRadius: '8px',
                           backgroundColor: isDark ? '#131E31' : '#F8FAFD',
-                          border: isDark ? '1px solid rgba(255, 255, 255, 0.04)' : '1px solid #E1E6EE',
+                          border: isDark ? '1px solid rgba(255, 255, 255, 0.04)' : '1px solid #E2E8E5',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
@@ -944,7 +830,7 @@ export default function AdminOverview() {
                             {initials}
                           </div>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.84375rem', fontWeight: 600, color: isDark ? '#FFFFFF' : '#0B1B33', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <div style={{ fontSize: '0.84375rem', fontWeight: 600, color: isDark ? '#FFFFFF' : '#0D1110', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {user.name}
                             </div>
                             <div style={{ fontSize: '0.72rem', color: isDark ? '#94A3B8' : '#64748B' }}>

@@ -12,15 +12,43 @@
   font-display: swap;
 }
 
+html.lenis,
+html.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
 .ck-root {
+  --ck-ink: #0D1110;
+  --ck-body: #3E4B47;
+  --ck-muted: #5A6260;
+  --ck-subtle: #64706D;
+  --ck-surface-solid: #FFFFFF;
+  --ck-surface-soft: #F4F7F5;
+  --ck-border-soft: #E3E8E6;
+  --ck-accent: #0D7A5F;
+  --ck-accent-soft: #E3F2EC;
   position: relative;
   background-color: #E6F0EC;
-  color: #0D1110;
+  color: var(--ck-ink);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   overflow-x: clip;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.ck-root.is-dark {
+  --ck-ink: #F1F6F3;
+  --ck-body: #C5D3CE;
+  --ck-muted: #9DB0AA;
+  --ck-subtle: #7E938D;
+  --ck-surface-solid: #111B18;
+  --ck-surface-soft: #172420;
+  --ck-border-soft: rgba(255, 255, 255, 0.11);
+  --ck-accent: #34D399;
+  --ck-accent-soft: rgba(16, 185, 129, 0.16);
+  background-color: #08100D;
+  color: var(--ck-ink);
 }
 
 /* Fixed Full-Viewport Scroll-Crossfading Atmospheric Backdrop Stack */
@@ -35,7 +63,27 @@
 .ck-bg-layer {
   position: absolute;
   inset: 0;
-  will-change: opacity;
+  will-change: opacity, filter;
+  transition: filter 420ms ease;
+}
+
+.ck-root.is-dark .ck-bg-layer {
+  filter: brightness(0.32) contrast(1.14) saturate(1.18) hue-rotate(-10deg);
+}
+
+.ck-bg-night-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(65% 48% at 50% 10%, rgba(16, 185, 129, 0.12) 0%, rgba(7, 14, 12, 0.72) 72%),
+    linear-gradient(180deg, rgba(6, 12, 10, 0.42) 0%, rgba(6, 12, 10, 0.68) 100%);
+  transition: opacity 420ms ease;
+}
+
+.ck-root.is-dark .ck-bg-night-veil {
+  opacity: 1;
 }
 
 .ck-bg-dawn {
@@ -387,7 +435,10 @@
   margin: 0 auto 1.35rem;
 }
 
-.ck-hero-h1 span {
+.ck-hero-h1 span,
+.ck-h2 span,
+.ck-serif span,
+.ck-standup-text span {
   font-family: inherit !important;
 }
 
@@ -767,11 +818,259 @@
   box-shadow: 0 12px 30px -18px rgba(13, 17, 16, 0.14);
 }
 
-/* 3-col Soft Bento */
+/* 3-col Interactive Showcase (Section 02) */
 .ck-bento-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.15rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.05rem;
+}
+
+.ck-showcase-tray {
+  background: linear-gradient(165deg, rgba(242, 248, 245, 0.88) 0%, rgba(226, 241, 235, 0.8) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(13, 122, 95, 0.15);
+  border-radius: 22px;
+  padding: 0.72rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.58rem;
+  box-shadow: 0 18px 40px -24px rgba(13, 17, 16, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  min-height: 356px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 240ms ease;
+}
+
+.ck-showcase-tray:hover {
+  transform: translateY(-3px);
+  border-color: rgba(13, 122, 95, 0.28);
+  box-shadow: 0 24px 48px -24px rgba(13, 122, 95, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Card 1: Real Torn Handwritten Paper Strips + OCR Box */
+.ck-ocr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.44rem;
+  padding: 0.22rem 0.12rem 0.06rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.ck-paper-wrap {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 11px rgba(13, 17, 16, 0.2)) drop-shadow(0 2px 3px rgba(13, 17, 16, 0.1));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+}
+
+.ck-paper-wrap:hover,
+.ck-paper-wrap.is-active {
+  filter: drop-shadow(0 12px 18px rgba(13, 122, 95, 0.26)) drop-shadow(0 0 2px rgba(16, 185, 129, 0.58));
+  z-index: 3;
+}
+
+.ck-paper-cutout {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.ck-paper-torn-0 {
+  clip-path: polygon(
+    0% 6%, 6% 2%, 12% 7%, 19% 1%, 26% 5%, 33% 2%, 41% 6%, 48% 1%, 56% 5%, 64% 2%, 72% 6%, 80% 2%, 88% 5%, 94% 1%, 100% 6%,
+    99% 50%, 100% 94%,
+    95% 98%, 88% 93%, 81% 98%, 73% 94%, 66% 99%, 58% 94%, 50% 98%, 42% 93%, 34% 98%, 26% 94%, 18% 99%, 11% 94%, 5% 98%, 0% 94%,
+    1% 50%
+  );
+}
+
+.ck-paper-torn-1 {
+  clip-path: polygon(
+    0% 4%, 8% 1%, 15% 6%, 24% 2%, 31% 5%, 39% 1%, 47% 6%, 55% 2%, 63% 5%, 71% 1%, 79% 6%, 86% 2%, 93% 6%, 100% 3%,
+    99% 52%, 100% 95%,
+    93% 99%, 85% 94%, 77% 98%, 69% 93%, 61% 98%, 53% 94%, 44% 99%, 36% 94%, 28% 98%, 20% 93%, 12% 98%, 4% 94%, 0% 97%,
+    1% 48%
+  );
+}
+
+.ck-paper-torn-2 {
+  clip-path: polygon(
+    0% 5%, 7% 2%, 14% 6%, 22% 1%, 30% 6%, 38% 2%, 46% 5%, 54% 1%, 62% 6%, 70% 2%, 78% 5%, 86% 1%, 94% 6%, 100% 4%,
+    100% 93%,
+    94% 98%, 86% 94%, 79% 99%, 70% 94%, 62% 98%, 54% 93%, 45% 98%, 37% 94%, 29% 99%, 21% 94%, 13% 98%, 6% 94%, 0% 96%,
+    1% 52%
+  );
+}
+
+.ck-paper-photo {
+  display: block;
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+.ck-read-badge {
+  position: absolute;
+  top: -6px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0.14rem 0.48rem;
+  border-radius: 9999px;
+  background-color: #10B981;
+  color: #FFFFFF;
+  font-size: 0.63rem;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.34);
+  letter-spacing: 0.01em;
+  z-index: 4;
+}
+
+.ck-ocr-output {
+  background-color: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(13, 17, 16, 0.07);
+  border-radius: 14px;
+  padding: 0.68rem 0.82rem;
+  box-shadow: 0 6px 16px -10px rgba(13, 17, 16, 0.12);
+}
+
+/* Card 2: Split-Screen Student View Comparison */
+.ck-split-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.1rem;
+}
+
+.ck-split-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.62rem;
+  border-radius: 9999px;
+  background-color: #18221E;
+  color: #FFFFFF;
+  font-size: 0.67rem;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(13, 17, 16, 0.16);
+}
+
+.ck-split-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 248px;
+  background-color: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid rgba(13, 17, 16, 0.07);
+  box-shadow: 0 8px 20px -12px rgba(13, 17, 16, 0.14);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.ck-split-pane {
+  position: absolute;
+  inset: 0;
+  padding: 0.74rem;
+  background-color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ck-split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #18221E;
+  transform: translateX(-50%);
+  z-index: 6;
+  cursor: ew-resize;
+}
+
+.ck-split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #18221E;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 4px 10px rgba(13, 17, 16, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+}
+
+.ck-lang-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  padding: 0.05rem 0 0;
+}
+
+.ck-lang-pill {
+  border: none;
+  background: transparent;
+  color: #4B5552;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 0.2rem 0.34rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ck-lang-pill:hover {
+  background-color: rgba(13, 122, 95, 0.12);
+  color: #0D7A5F;
+}
+
+.ck-lang-pill.is-active {
+  background-color: #0D7A5F;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(13, 122, 95, 0.3);
+}
+
+/* Card 3: Score Distribution Card */
+.ck-dist-card {
+  flex: 1;
+  background-color: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid rgba(13, 17, 16, 0.07);
+  padding: 0.82rem 0.85rem 0.78rem;
+  box-shadow: 0 8px 20px -12px rgba(13, 17, 16, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.ck-hist-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: background-color 160ms ease, transform 160ms ease;
+  cursor: pointer;
 }
 
 .ck-soft-card {
@@ -800,7 +1099,7 @@
   margin-bottom: 0.9rem;
 }
 
-/* Portal Cards Container */
+/* Portal Cards Container + Video-Inspired Symbol Melt */
 .ck-portal-wrap {
   background-color: rgba(255, 255, 255, 0.56);
   backdrop-filter: blur(16px);
@@ -811,9 +1110,16 @@
   box-shadow: 0 20px 50px -28px rgba(13, 17, 16, 0.16);
 }
 
+.ck-portal-slot {
+  position: relative;
+  min-height: 216px;
+}
+
 .ck-portal-card {
-  background-color: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(13, 17, 16, 0.06);
+  position: relative;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(13, 17, 16, 0.07);
   border-radius: 18px;
   padding: 1.65rem;
   display: flex;
@@ -821,6 +1127,33 @@
   justify-content: space-between;
   gap: 1.4rem;
   box-shadow: 0 10px 26px -20px rgba(13, 17, 16, 0.16);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 240ms ease;
+}
+
+.ck-portal-slot:hover .ck-portal-card {
+  transform: translateY(-4px);
+  border-color: rgba(13, 122, 95, 0.3);
+  box-shadow: 0 18px 34px -22px rgba(13, 122, 95, 0.22);
+}
+
+.ck-melt-canvas {
+  position: absolute;
+  inset: -40px 0 -40px 0;
+  width: 100%;
+  height: calc(100% + 80px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ck-melt-beam {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #0D7A5F 22%, #10B981 50%, #0D7A5F 78%, transparent 100%);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+  pointer-events: none;
+  z-index: 5;
 }
 
 .ck-portal-card-emerald {
@@ -887,7 +1220,13 @@
   background: transparent;
 }
 
-/* Hamburger toggle — strictly hidden on desktop */
+/* Mobile actions wrapper & hamburger toggle — strictly hidden on desktop */
+.ck-mobile-actions {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
 .ck-mobile-toggle {
   display: none;
   padding: 0.42rem;
@@ -922,7 +1261,512 @@
   .ck-nav-actions {
     display: none !important;
   }
+  .ck-mobile-actions,
   .ck-mobile-toggle {
     display: inline-flex;
   }
+}
+
+
+/* ==========================================================================
+   LANDING DARK MODE & LIQUID WATER-WAVE TRANSITION
+   ========================================================================== */
+
+/* View Transitions API radial spread anchored to toggle click coordinates */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: ck-water-reveal 2100ms cubic-bezier(0.2, 0.72, 0.34, 1) both;
+}
+
+@keyframes ck-water-reveal {
+  from {
+    clip-path: circle(0px at var(--ck-ripple-x, 50%) var(--ck-ripple-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--ck-ripple-r, 150vmax) at var(--ck-ripple-x, 50%) var(--ck-ripple-y, 50%));
+  }
+}
+
+/* Water-Drop + Concentric Liquid Ripple Overlay */
+.ck-water-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+/* Plunging 3D Water Droplet */
+.ck-water-drop {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 6px 14px rgba(13, 122, 95, 0.38));
+  animation: ck-water-drop-fall 310ms cubic-bezier(0.55, 0.06, 0.68, 0.53) forwards;
+}
+
+@keyframes ck-water-drop-fall {
+  0% {
+    transform: translate(-50%, calc(-50% - 56px)) scaleX(0.82) scaleY(1.22);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  78% {
+    transform: translate(-50%, -50%) scaleX(0.92) scaleY(1.12);
+    opacity: 1;
+  }
+  92% {
+    transform: translate(-50%, -44%) scaleX(1.42) scaleY(0.56);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(-50%, -44%) scaleX(1.65) scaleY(0.35);
+    opacity: 0;
+  }
+}
+
+/* Initial Drop Impact Splash Crown Ring */
+.ck-water-splash-ring {
+  position: fixed;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.08);
+  opacity: 0;
+  pointer-events: none;
+  animation: ck-water-splash-pop 680ms 240ms cubic-bezier(0.16, 0.84, 0.38, 1) forwards;
+}
+
+.ck-water-splash-ring.is-dark {
+  border: 3px solid rgba(110, 231, 183, 0.88);
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.55), inset 0 0 18px rgba(16, 185, 129, 0.35);
+}
+
+.ck-water-splash-ring.is-light {
+  border: 3px solid rgba(13, 122, 95, 0.72);
+  box-shadow: 0 0 22px rgba(167, 243, 208, 0.65), inset 0 0 18px rgba(255, 255, 255, 0.5);
+}
+
+@keyframes ck-water-splash-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.08);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* Tiny radial splash beads around drop impact */
+.ck-water-beads {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ck-water-bead {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  margin-top: -3px;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.ck-water-beads.is-dark .ck-water-bead {
+  background: radial-gradient(circle at 35% 35%, #FFFFFF, #34D399);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+}
+
+.ck-water-beads.is-light .ck-water-bead {
+  background: radial-gradient(circle at 35% 35%, #FFFFFF, #0D7A5F);
+  box-shadow: 0 0 8px rgba(13, 122, 95, 0.45);
+}
+
+.ck-water-bead.b1 { animation: ck-bead-1 560ms 245ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ck-water-bead.b2 { animation: ck-bead-2 560ms 255ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ck-water-bead.b3 { animation: ck-bead-3 560ms 245ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ck-water-bead.b4 { animation: ck-bead-4 560ms 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ck-water-bead.b5 { animation: ck-bead-5 560ms 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ck-water-bead.b6 { animation: ck-bead-6 560ms 255ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+@keyframes ck-bead-1 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(-28px, -22px) scale(0.15); opacity: 0; }
+}
+@keyframes ck-bead-2 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(26px, -24px) scale(0.15); opacity: 0; }
+}
+@keyframes ck-bead-3 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(34px, 10px) scale(0.15); opacity: 0; }
+}
+@keyframes ck-bead-4 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(-34px, 12px) scale(0.15); opacity: 0; }
+}
+@keyframes ck-bead-5 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(16px, 32px) scale(0.15); opacity: 0; }
+}
+@keyframes ck-bead-6 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(-18px, 30px) scale(0.15); opacity: 0; }
+}
+
+.ck-water-ripples-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  filter: url(#ck-liquid-ripple);
+}
+
+.ck-water-crest {
+  position: fixed;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: ck-water-crest-expand 2100ms 260ms cubic-bezier(0.2, 0.72, 0.34, 1) forwards;
+}
+
+.ck-water-crest.is-dark {
+  border: 3.5px solid rgba(52, 211, 153, 0.78);
+  background: radial-gradient(
+    circle,
+    transparent 62%,
+    rgba(16, 185, 129, 0.16) 84%,
+    rgba(110, 231, 183, 0.42) 96%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 32px rgba(16, 185, 129, 0.48),
+    inset 0 0 40px rgba(52, 211, 153, 0.28);
+}
+
+.ck-water-crest.is-light {
+  border: 3.5px solid rgba(13, 122, 95, 0.58);
+  background: radial-gradient(
+    circle,
+    transparent 64%,
+    rgba(167, 243, 208, 0.24) 85%,
+    rgba(255, 255, 255, 0.58) 96%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 30px rgba(52, 211, 153, 0.38),
+    inset 0 0 32px rgba(255, 255, 255, 0.35);
+}
+
+.ck-water-wake {
+  position: fixed;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.ck-water-wake.is-dark {
+  border: 2.5px solid rgba(110, 231, 183, 0.48);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+}
+
+.ck-water-wake.is-light {
+  border: 2.5px solid rgba(13, 122, 95, 0.34);
+  box-shadow: 0 0 16px rgba(167, 243, 208, 0.36);
+}
+
+.ck-water-wake.is-w1 {
+  animation: ck-water-crest-expand 2050ms 420ms cubic-bezier(0.2, 0.72, 0.34, 1) forwards;
+}
+
+.ck-water-wake.is-w2 {
+  animation: ck-water-crest-expand 1950ms 620ms cubic-bezier(0.2, 0.72, 0.34, 1) forwards;
+}
+
+.ck-water-wake.is-w3 {
+  animation: ck-water-crest-expand 1850ms 840ms cubic-bezier(0.2, 0.72, 0.34, 1) forwards;
+}
+
+@keyframes ck-water-crest-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* Navbar Theme Toggle Pill */
+.ck-theme-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid rgba(13, 17, 16, 0.12);
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  color: #2B3532;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 160ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.ck-theme-btn:hover {
+  background-color: #E3F2EC;
+  border-color: #B5DBD0;
+  color: #0D7A5F;
+  transform: translateY(-1px);
+}
+
+.ck-root.is-dark .ck-theme-btn {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #E6F2EE;
+}
+
+.ck-root.is-dark .ck-theme-btn:hover {
+  background-color: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #34D399;
+}
+
+/* Dark Mode Component Overrides */
+.ck-root.is-dark .ck-nav-shell.is-scrolled .ck-nav-bar {
+  background-color: rgba(13, 22, 19, 0.86);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.55);
+}
+
+.ck-root.is-dark .ck-nav-link {
+  color: #C9D7D2;
+}
+
+.ck-root.is-dark .ck-nav-link:hover {
+  color: #34D399;
+}
+
+.ck-root.is-dark .ck-mobile-toggle {
+  background-color: rgba(17, 27, 24, 0.88);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #F1F6F3;
+}
+
+.ck-root.is-dark .ck-capsule {
+  background-color: rgba(17, 27, 24, 0.78);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #C5D3CE;
+}
+
+.ck-root.is-dark .ck-capsule-accent {
+  color: #34D399;
+}
+
+.ck-root.is-dark .ck-hero-h1,
+.ck-root.is-dark .ck-h2,
+.ck-root.is-dark .ck-serif,
+.ck-root.is-dark .ck-serif span {
+  color: #F1F6F3;
+}
+
+.ck-root.is-dark .ck-hero-sub {
+  color: #B4C5BF;
+}
+
+.ck-root.is-dark .ck-btn-text {
+  color: #E2ECE8;
+}
+
+.ck-root.is-dark .ck-btn-text:hover {
+  color: #34D399;
+}
+
+.ck-root.is-dark .ck-btn-white {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #F1F6F3;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.ck-root.is-dark .ck-btn-white:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.ck-root.is-dark .ck-eyebrow {
+  color: #8CA29B;
+}
+
+.ck-root.is-dark .ck-eyebrow-num {
+  color: #34D399;
+}
+
+.ck-root.is-dark .ck-eyebrow-line {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.ck-root.is-dark .ck-window {
+  background-color: rgba(15, 24, 21, 0.94);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 36px 80px -24px rgba(0, 0, 0, 0.65);
+}
+
+.ck-root.is-dark .ck-window-bar {
+  background-color: #131F1B;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: #9DB0AA;
+}
+
+.ck-root.is-dark .ck-script-paper {
+  background-color: #0E1714;
+  border-color: rgba(255, 255, 255, 0.09);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    rgba(52, 211, 153, 0.09) 31px,
+    rgba(52, 211, 153, 0.09) 32px
+  );
+}
+
+.ck-root.is-dark .ck-atmo-frame {
+  background-color: #101A17;
+  background-image:
+    linear-gradient(135deg, rgba(10, 18, 15, 0.56) 0%, rgba(16, 40, 32, 0.52) 100%),
+    url('/cracko-hero-bg.jpg');
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ck-root.is-dark .ck-cam-stage {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.ck-root.is-dark .ck-log-panel {
+  background-color: rgba(15, 24, 21, 0.88);
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+.ck-root.is-dark .ck-log-row.is-live {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.ck-root.is-dark .ck-log-avatar {
+  background-color: #1D2D28;
+  color: #D9EAE4;
+}
+
+.ck-root.is-dark .ck-icon-tile {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34D399;
+}
+
+.ck-root.is-dark .ck-showcase-tray {
+  background: linear-gradient(165deg, rgba(16, 26, 23, 0.88) 0%, rgba(12, 20, 17, 0.86) 100%);
+  border-color: rgba(52, 211, 153, 0.18);
+  box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.ck-root.is-dark .ck-paper-photo {
+  filter: brightness(0.92) contrast(1.04);
+}
+
+.ck-root.is-dark .ck-ocr-output,
+.ck-root.is-dark .ck-split-viewport,
+.ck-root.is-dark .ck-split-pane,
+.ck-root.is-dark .ck-dist-card {
+  background-color: #131E1A;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #F1F6F3;
+}
+
+.ck-root.is-dark .ck-split-badge {
+  background-color: #1B2C26;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ck-root.is-dark .ck-split-divider {
+  background-color: #34D399;
+}
+
+.ck-root.is-dark .ck-split-handle {
+  background-color: #0D7A5F;
+  border-color: #131E1A;
+}
+
+.ck-root.is-dark .ck-lang-pill {
+  color: #9DB0AA;
+}
+
+.ck-root.is-dark .ck-lang-pill:hover {
+  background-color: rgba(52, 211, 153, 0.16);
+  color: #34D399;
+}
+
+.ck-root.is-dark .ck-lang-pill.is-active {
+  background-color: #10B981;
+  color: #07120E;
+}
+
+.ck-root.is-dark .ck-portal-wrap {
+  background-color: rgba(14, 22, 19, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ck-root.is-dark .ck-portal-card {
+  background-color: rgba(18, 29, 25, 0.92);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.ck-root.is-dark .ck-portal-slot:hover .ck-portal-card {
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.ck-root.is-dark .ck-faq-card {
+  background-color: rgba(15, 24, 21, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.ck-root.is-dark .ck-faq-row {
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+.ck-root.is-dark .ck-faq-btn {
+  color: #F1F6F3;
+}
+
+.ck-root.is-dark .ck-faq-plus {
+  background-color: #192622;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #C5D3CE;
+}
+
+.ck-root.is-dark .ck-footer {
+  background-color: rgba(10, 17, 15, 0.88) !important;
+  border-top-color: rgba(255, 255, 255, 0.09) !important;
 }

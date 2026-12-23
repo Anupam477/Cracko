@@ -13,29 +13,39 @@ import React from 'react';
 export default function Badge({ variant = 'default', children, className = '' }) {
   const stylesByVariant = {
     student: {
-      backgroundColor: '#E6EDFB',
-      color: '#2347A8',
-      borderColor: '#BFD0F3',
+      backgroundColor: '#E3F2EC',
+      color: '#0A614B',
+      borderColor: '#B5DBD0',
     },
     teacher: {
-      backgroundColor: '#E3F1EC',
-      color: '#0E6B58',
-      borderColor: '#B7DACD',
+      backgroundColor: '#E3F2EC',
+      color: '#0B6E56',
+      borderColor: '#B5DBD0',
     },
     admin: {
-      backgroundColor: '#E9EAEC',
-      color: '#22262E',
-      borderColor: '#CDD0D5',
+      backgroundColor: '#EAEFED',
+      color: '#141A18',
+      borderColor: '#C9D3CF',
     },
     ai: {
-      backgroundColor: '#0B1B33',
-      color: '#9DB6F5',
-      borderColor: '#23375C',
+      backgroundColor: '#141A18',
+      color: '#6EE7B7',
+      borderColor: '#25332E',
+    },
+    success: {
+      backgroundColor: '#E3F2EC',
+      color: '#0D7A5F',
+      borderColor: '#B5DBD0',
+    },
+    danger: {
+      backgroundColor: '#FDF2F2',
+      color: '#B8433F',
+      borderColor: '#F3C6C4',
     },
     default: {
-      backgroundColor: '#F0F3F8',
-      color: '#14233C',
-      borderColor: '#E1E6EE',
+      backgroundColor: '#F0F5F3',
+      color: '#0D1110',
+      borderColor: '#DCE4E0',
     },
   };
 

@@ -825,7 +825,7 @@ export default function TeacherSubmissionReportModal({
                       border: '1px solid #E2E8F0',
                       borderRadius: '6px',
                       padding: '2px 8px',
-                      color: '#6366F1',
+                      color: '#0D7A5F',
                       fontSize: '0.71875rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -856,7 +856,7 @@ export default function TeacherSubmissionReportModal({
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#6366F1',
+                        color: '#0D7A5F',
                         fontSize: '0.6875rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -1109,7 +1109,7 @@ export default function TeacherSubmissionReportModal({
                 style={{
                   padding: '6px 16px',
                   borderRadius: '6px',
-                  backgroundColor: '#4F46E5',
+                  backgroundColor: '#0D7A5F',
                   color: '#FFFFFF',
                   fontWeight: 700,
                   fontSize: '0.8125rem',

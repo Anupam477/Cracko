@@ -5,21 +5,21 @@
    ========================================================================== */
 
 :root {
-  --tp-bg: #F8FAFB;
+  --tp-bg: #F5F8F6;
   --tp-surface: #FFFFFF;
-  --tp-surface-hover: #F9FBFC;
-  --tp-text-primary: #111827;
-  --tp-text-secondary: #374151;
-  --tp-text-muted: #6B7280;
-  --tp-border: #E5E7EB;
-  --tp-border-light: #F3F4F6;
+  --tp-surface-hover: #F0F6F3;
+  --tp-text-primary: #0D1110;
+  --tp-text-secondary: #3E4B47;
+  --tp-text-muted: #5A6260;
+  --tp-border: #E2E8E5;
+  --tp-border-light: #EEF2F0;
   
   /* Brand Green Palette */
-  --tp-green-primary: #237356;
-  --tp-green-hover: #1A5B44;
-  --tp-green-light: #EAF7EE;
-  --tp-green-border: #A8DAB5;
-  --tp-green-text: #14532D;
+  --tp-green-primary: #0D7A5F;
+  --tp-green-hover: #0A614B;
+  --tp-green-light: #E3F2EC;
+  --tp-green-border: #B5DBD0;
+  --tp-green-text: #0A614B;
   --tp-green-ring: rgba(35, 115, 86, 0.18);
 
   --tp-sidebar-width: 240px;
@@ -28,14 +28,14 @@
 
 /* Dark Theme Overrides */
 [data-teacher-theme="dark"] {
-  --tp-bg: #0B111A;
-  --tp-surface: #121A26;
-  --tp-surface-hover: #182333;
+  --tp-bg: #0A100E;
+  --tp-surface: #121A17;
+  --tp-surface-hover: #18231F;
   --tp-text-primary: #F9FAFB;
   --tp-text-secondary: #D1D5DB;
   --tp-text-muted: #9CA3AF;
-  --tp-border: #1E293B;
-  --tp-border-light: #16202E;
+  --tp-border: #202E29;
+  --tp-border-light: #18231F;
 
   --tp-green-primary: #2BA078;
   --tp-green-hover: #228463;
@@ -62,7 +62,12 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.teacher-layout h1,
+.teacher-layout h1 {
+  font-family: 'Embolism Spark', 'EB Garamond', Georgia, serif !important;
+  letter-spacing: 0.004em;
+  font-weight: 400;
+}
+
 .teacher-layout h2,
 .teacher-layout h3,
 .teacher-layout h4,
@@ -70,7 +75,7 @@
 .teacher-layout h6,
 .teacher-card-title,
 .teacher-logo-text {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: -0.015em;
 }
 
@@ -105,7 +110,7 @@
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  background: linear-gradient(135deg, #237356 0%, #16A34A 100%);
+  background: linear-gradient(135deg, #0D7A5F 0%, #10B981 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -280,7 +285,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: #237356;
+  background-color: #0D7A5F;
   color: #FFFFFF;
   display: flex;
   align-items: center;

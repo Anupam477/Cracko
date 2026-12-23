@@ -1,0 +1,360 @@
+/* ==========================================================================
+   CRACKO INNER APPLICATION SHELL — Editorial Academic SaaS System
+   Shared layout primitives across Student, Teacher, and Admin portals:
+   • Subtle atmospheric backdrop wash matching Cracko landing horizon
+   • Collapsible desktop sidebar + mobile slide-in drawer
+   • Breadcrumbs, notifications dropdown, profile menu, and account modal
+   ========================================================================== */
+
+/* Shared Editorial Display Title & Eyebrow for Inner Portals */
+.ck-app-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #0D7A5F;
+  margin-bottom: 0.35rem;
+}
+
+.ck-app-title {
+  font-family: 'Embolism Spark', 'EB Garamond', Georgia, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.004em !important;
+  line-height: 1.08 !important;
+}
+
+/* Soft Calm Atmospheric Inner Backdrop */
+.student-layout,
+.teacher-layout,
+.admin-layout {
+  background-image:
+    radial-gradient(65% 42% at 88% -8%, rgba(227, 242, 236, 0.72) 0%, rgba(227, 242, 236, 0) 70%),
+    radial-gradient(50% 35% at 15% 105%, rgba(252, 232, 214, 0.36) 0%, rgba(252, 232, 214, 0) 72%);
+  background-attachment: fixed;
+}
+
+[data-student-theme='dark'].student-layout,
+[data-teacher-theme='dark'].teacher-layout,
+[data-admin-theme='dark'].admin-layout {
+  background-image:
+    radial-gradient(60% 40% at 88% -6%, rgba(16, 185, 129, 0.1) 0%, transparent 70%),
+    radial-gradient(45% 35% at 12% 105%, rgba(13, 122, 95, 0.08) 0%, transparent 72%);
+}
+
+/* Collapsible Sidebar Support Across All 3 Portals */
+.ck-sidebar {
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), padding 240ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ck-sidebar.is-collapsed {
+  width: 76px !important;
+  padding-left: 0.55rem !important;
+  padding-right: 0.55rem !important;
+}
+
+.ck-sidebar.is-collapsed .ck-sidebar-hide {
+  display: none !important;
+}
+
+.ck-sidebar.is-collapsed .ck-sidebar-center {
+  justify-content: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.ck-sidebar-toggle {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(13, 17, 16, 0.09);
+  background: rgba(255, 255, 255, 0.72);
+  color: #5A6260;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  flex-shrink: 0;
+}
+
+.ck-sidebar-toggle:hover {
+  background-color: #E3F2EC;
+  color: #0D7A5F;
+  border-color: #B5DBD0;
+}
+
+[data-student-theme='dark'] .ck-sidebar-toggle,
+[data-teacher-theme='dark'] .ck-sidebar-toggle,
+[data-admin-theme='dark'] .ck-sidebar-toggle {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #A1B1AC;
+}
+
+[data-student-theme='dark'] .ck-sidebar-toggle:hover,
+[data-teacher-theme='dark'] .ck-sidebar-toggle:hover,
+[data-admin-theme='dark'] .ck-sidebar-toggle:hover {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34D399;
+}
+
+/* Mobile Sidebar Drawer + Overlay */
+.ck-mobile-menu-btn {
+  display: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(13, 17, 16, 0.1);
+  background: rgba(255, 255, 255, 0.86);
+  color: #0D1110;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+[data-student-theme='dark'] .ck-mobile-menu-btn,
+[data-teacher-theme='dark'] .ck-mobile-menu-btn,
+[data-admin-theme='dark'] .ck-mobile-menu-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #F4F7F5;
+}
+
+.ck-drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .ck-mobile-menu-btn {
+    display: inline-flex !important;
+  }
+
+  .ck-sidebar-collapse-desktop {
+    display: none !important;
+  }
+
+  .ck-sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 256px !important;
+    transform: translateX(-104%);
+    z-index: 95 !important;
+    box-shadow: 0 24px 60px rgba(10, 18, 16, 0.28);
+  }
+
+  .ck-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .ck-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 18, 16, 0.42);
+    backdrop-filter: blur(3px);
+    z-index: 90;
+    display: block;
+  }
+}
+
+/* Unified Inner Top Header Bar (Breadcrumbs + Controls) */
+.ck-inner-topbar {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 2rem;
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(13, 17, 16, 0.08);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+[data-student-theme='dark'] .ck-inner-topbar,
+[data-teacher-theme='dark'] .ck-inner-topbar,
+[data-admin-theme='dark'] .ck-inner-topbar {
+  background-color: rgba(17, 25, 23, 0.82);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 768px) {
+  .ck-inner-topbar {
+    padding: 0 1rem;
+  }
+}
+
+.ck-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  color: #64706D;
+  min-width: 0;
+}
+
+.ck-breadcrumbs-sep {
+  color: #B4C0BC;
+  font-size: 0.72rem;
+}
+
+.ck-breadcrumbs-active {
+  color: #0D1110;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-student-theme='dark'] .ck-breadcrumbs-active,
+[data-teacher-theme='dark'] .ck-breadcrumbs-active,
+[data-admin-theme='dark'] .ck-breadcrumbs-active {
+  color: #F4F7F5;
+}
+
+/* Header Icon Action Button (Notifications & Theme) */
+.ck-header-icon-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(13, 17, 16, 0.09);
+  background-color: rgba(255, 255, 255, 0.88);
+  color: #4B5552;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.ck-header-icon-btn:hover {
+  background-color: #E3F2EC;
+  border-color: #B5DBD0;
+  color: #0D7A5F;
+}
+
+[data-student-theme='dark'] .ck-header-icon-btn,
+[data-teacher-theme='dark'] .ck-header-icon-btn,
+[data-admin-theme='dark'] .ck-header-icon-btn {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.11);
+  color: #B8C7C2;
+}
+
+[data-student-theme='dark'] .ck-header-icon-btn:hover,
+[data-teacher-theme='dark'] .ck-header-icon-btn:hover,
+[data-admin-theme='dark'] .ck-header-icon-btn:hover {
+  background-color: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #34D399;
+}
+
+.ck-notif-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #10B981;
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+
+/* Header Dropdown Card (Notifications + User Profile Menu) */
+.ck-header-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(13, 17, 16, 0.09);
+  border-radius: 16px;
+  padding: 0.55rem;
+  min-width: 240px;
+  box-shadow: 0 20px 44px -16px rgba(13, 17, 16, 0.22);
+  z-index: 120;
+}
+
+[data-student-theme='dark'] .ck-header-popover,
+[data-teacher-theme='dark'] .ck-header-popover,
+[data-admin-theme='dark'] .ck-header-popover {
+  background-color: #141D1A;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
+.ck-popover-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.78rem;
+  border: none;
+  background: transparent;
+  color: #2A3531;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ck-popover-item:hover {
+  background-color: #F0F6F3;
+  color: #0D7A5F;
+}
+
+[data-student-theme='dark'] .ck-popover-item,
+[data-teacher-theme='dark'] .ck-popover-item,
+[data-admin-theme='dark'] .ck-popover-item {
+  color: #D8E2DF;
+}
+
+[data-student-theme='dark'] .ck-popover-item:hover,
+[data-teacher-theme='dark'] .ck-popover-item:hover,
+[data-admin-theme='dark'] .ck-popover-item:hover {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #34D399;
+}
+
+/* Profile & Settings Modal */
+.ck-account-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 18, 16, 0.45);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  z-index: 200;
+}
+
+.ck-account-modal {
+  width: 100%;
+  max-width: 520px;
+  background: #FFFFFF;
+  border: 1px solid rgba(13, 17, 16, 0.1);
+  border-radius: 22px;
+  box-shadow: 0 28px 64px -20px rgba(13, 17, 16, 0.3);
+  overflow: hidden;
+  color: #0D1110;
+}
+
+[data-student-theme='dark'] .ck-account-modal,
+[data-teacher-theme='dark'] .ck-account-modal,
+[data-admin-theme='dark'] .ck-account-modal {
+  background: #131B18;
+  border-color: rgba(255, 255, 255, 0.11);
+  color: #F2F7F5;
+}

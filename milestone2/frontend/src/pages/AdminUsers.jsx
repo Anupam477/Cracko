@@ -1,8 +1,11 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import '../styles/admin.css';
+import AdminSidebar from '../components/AdminSidebar';
+import { PortalHeaderBar } from '../components/PortalAccountBar';
 import {
   INITIAL_USERS,
+  clearActiveSession,
   getStoredUsers,
   saveStoredUsers,
   resolveAdmissionRequest,
@@ -398,7 +401,7 @@ export default function AdminUsers() {
       active: true,
       rejectionReason: null,
       adminNotes: 'Manually registered via Administrative Console.',
-      avatarColor: newCandidate.role === 'teacher' ? '#0E6B58' : '#2D5BD0',
+      avatarColor: newCandidate.role === 'teacher' ? '#0E6B58' : '#0D7A5F',
       idProofUrl: `DOC-${newCandidate.role.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
     };
 
@@ -425,190 +428,119 @@ export default function AdminUsers() {
     setSearchQuery('');
   };
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
   const hasActiveFilters = statusTab !== 'all' || roleFilter !== 'all' || deptFilter !== 'all' || searchQuery.trim() !== '';
+
+  const adminNotifications = useMemo(
+    () =>
+      users
+        .filter((u) => u.status === 'pending')
+        .slice(0, 4)
+        .map((u) => ({
+          id: `adm-usr-${u.id}`,
+          title: `Approval pending: ${u.name}`,
+          detail: `${(u.role || 'student').toUpperCase()} • ${u.email}`,
+          time: 'Pending',
+        })),
+    [users]
+  );
+
+  const adminHeaderUser = {
+    name: 'Platform Admin',
+    email: 'admin@cracko.edu',
+    department: 'Institutional Governance',
+    college: 'Cracko Partner Institution',
+    role: 'admin',
+    roleTitle: 'Administrator',
+    initials: 'PA',
+  };
 
   return (
     <div className="admin-layout" data-admin-theme={theme}>
       {/* Sidebar Navigation */}
-      <aside className="admin-sidebar">
-        <div>
-          <div className="admin-sidebar-header">
-            <Link to="/" className="admin-brand">
-              <div className="admin-brand-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                </svg>
-              </div>
-              <div>
-                <span className="admin-brand-text">Cracko</span>
-                <span className="admin-brand-badge">ADMIN</span>
-              </div>
-            </Link>
-          </div>
-
-          <div className="admin-sidebar-nav">
-            <div className="admin-nav-section-title">Platform</div>
-
-            <Link to="/admin/overview" className="admin-nav-item">
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="3" width="7" height="9" rx="1" />
-                <rect x="14" y="3" width="7" height="5" rx="1" />
-                <rect x="14" y="12" width="7" height="9" rx="1" />
-                <rect x="3" y="16" width="7" height="5" rx="1" />
-              </svg>
-              <span>Overview</span>
-            </Link>
-
-            <Link to="/admin/users" className="admin-nav-item active">
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-              <span>Users & Approvals</span>
-              {counts.pending > 0 && <span className="admin-nav-badge">{counts.pending}</span>}
-            </Link>
-
-            <div className="admin-nav-section-title" style={{ marginTop: '1.25rem' }}>Governance</div>
-
-            <a href="#proctoring" onClick={(e) => e.preventDefault()} className="admin-nav-item" style={{ opacity: 0.65 }}>
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <span>Proctoring Audit</span>
-            </a>
-
-            <a href="#settings" onClick={(e) => e.preventDefault()} className="admin-nav-item" style={{ opacity: 0.65 }}>
-              <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-              <span>Platform Security</span>
-            </a>
-          </div>
-        </div>
-
-        {/* Sidebar Footer Identity Card */}
-        <div className="admin-sidebar-footer">
-          <div className="admin-profile-card">
-            <div className="admin-avatar">PA</div>
-            <div className="admin-user-info">
-              <div className="admin-user-name">Platform Admin</div>
-              <div className="admin-user-role">Administrator</div>
-            </div>
-            <button
-              title="Logout"
-              onClick={() => navigate('/login/admin')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#7A8CA5',
-                cursor: 'pointer',
-                padding: '4px',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </aside>
+      <AdminSidebar
+        activeRoute="users"
+        pendingCount={counts.pending}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
+      />
 
       {/* Main Content Area */}
       <main className="admin-main">
-        {/* Top Header Bar */}
-        <header className="admin-topbar">
-          <nav className="admin-breadcrumbs">
-            <Link to="/dashboard/admin">Platform Admin</Link>
-            <span className="admin-breadcrumbs-separator">/</span>
-            <span className="admin-breadcrumbs-active">Users & Approvals</span>
-          </nav>
-
-          <div className="admin-topbar-actions">
-            {/* Live Sync Badge */}
+        {/* Shared Cracko Top Header Bar */}
+        <PortalHeaderBar
+          portalName="Admin Console"
+          sectionTitle="Users & Approvals"
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+          activeUser={adminHeaderUser}
+          notifications={adminNotifications}
+          onSignOut={() => {
+            clearActiveSession();
+            navigate('/login/admin');
+          }}
+          extraLeft={
             <div className="live-sync-indicator" title="Automatic real-time sync with candidate registration stream">
               <span className="live-sync-dot" />
-              <span>Real-Time Sync Active</span>
+              <span>Live Sync</span>
             </div>
-
-            {/* Theme Switcher Button */}
-            <button
-              className="btn-theme-toggle"
-              onClick={toggleTheme}
-              title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
-            >
-              {theme === 'light' ? (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              ) : (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
-
-            {/* Add Candidate Button */}
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="btn-action"
-              style={{ background: '#2D5BD0', color: '#FFFFFF', padding: '5px 12px' }}
-            >
-              <span>+ Add Candidate</span>
-            </button>
-
-            {/* Export CSV Button */}
-            <button
-              onClick={handleExportCSV}
-              className="btn-action btn-action-details"
-              title="Export current table to CSV"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span>Export</span>
-            </button>
-
-            {/* Print Roster */}
-            <button
-              onClick={handlePrintRoster}
-              className="btn-action btn-action-details"
-              title="Print formatted candidate roster"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="6 9 6 2 18 2 18 9" />
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                <rect x="6" y="14" width="12" height="8" />
-              </svg>
-            </button>
-          </div>
-        </header>
+          }
+        />
 
         {/* Content Body */}
         <div className="admin-content">
-          {/* Compact Page Heading */}
-          <div className="admin-page-header">
+          {/* Compact Page Heading + Actions */}
+          <div className="admin-page-header" style={{ alignItems: 'flex-end' }}>
             <div>
-              <div className="admin-header-kicker">Admin Console</div>
-              <h1 className="admin-header-title">Users & Approvals</h1>
-              <p className="admin-header-desc">
+              <div className="ck-app-eyebrow">02 &middot; ADMIN CONSOLE</div>
+              <h1 className="ck-app-title" style={{ fontSize: '2.05rem', margin: '0 0 0.25rem' }}>
+                Users &amp; Approvals
+              </h1>
+              <p className="admin-header-desc" style={{ margin: 0 }}>
                 Approve, reject, or deactivate teacher and student accounts. Review academic verification credentials before granting examination privileges.
               </p>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="btn-action"
+                style={{ background: '#0D7A5F', color: '#FFFFFF', padding: '7px 14px', borderRadius: '9999px' }}
+              >
+                <span>+ Add Candidate</span>
+              </button>
+
+              <button
+                onClick={handleExportCSV}
+                className="btn-action btn-action-details"
+                title="Export current table to CSV"
+                style={{ borderRadius: '9999px', padding: '7px 12px' }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Export</span>
+              </button>
+
+              <button
+                onClick={handlePrintRoster}
+                className="btn-action btn-action-details"
+                title="Print formatted candidate roster"
+                style={{ borderRadius: '9999px', padding: '7px 10px' }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -616,11 +548,11 @@ export default function AdminUsers() {
           {activeAdmissionRequest && activeAdmissionRequest.status === 'pending' && (
             <div
               style={{
-                background: theme === 'dark' ? 'linear-gradient(135deg, #102444 0%, #18335C 100%)' : 'linear-gradient(135deg, #0B1B33 0%, #162C52 100%)',
-                borderRadius: '12px',
+                background: 'linear-gradient(135deg, #0D1110 0%, #143D32 100%)',
+                borderRadius: '14px',
                 padding: '1.25rem 1.5rem',
                 marginBottom: '1.5rem',
-                border: '1px solid rgba(45, 91, 208, 0.4)',
+                border: '1px solid rgba(13, 122, 95, 0.4)',
                 boxShadow: '0 8px 24px -4px rgba(11, 27, 51, 0.25)',
                 display: 'flex',
                 alignItems: 'center',
@@ -636,12 +568,12 @@ export default function AdminUsers() {
                     width: '42px',
                     height: '42px',
                     borderRadius: '10px',
-                    backgroundColor: 'rgba(45, 91, 208, 0.25)',
-                    border: '1px solid #2D5BD0',
+                    backgroundColor: 'rgba(13, 122, 95, 0.25)',
+                    border: '1px solid #0D7A5F',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#9DB6F5',
+                    color: '#6EE7B7',
                     flexShrink: 0,
                   }}
                 >
@@ -669,8 +601,8 @@ export default function AdminUsers() {
                     <span
                       style={{
                         fontSize: '0.72rem',
-                        color: '#9DB6F5',
-                        backgroundColor: 'rgba(45, 91, 208, 0.28)',
+                        color: '#6EE7B7',
+                        backgroundColor: 'rgba(13, 122, 95, 0.28)',
                         padding: '2px 8px',
                         borderRadius: '4px',
                         fontWeight: 600,
@@ -755,7 +687,7 @@ export default function AdminUsers() {
             <div className="admin-stat-card stat-students">
               <div className="admin-stat-label">
                 <span>Active Students</span>
-                <span style={{ color: '#2D5BD0', fontSize: '0.68rem', fontWeight: 700 }}>Enrolled</span>
+                <span style={{ color: '#0D7A5F', fontSize: '0.68rem', fontWeight: 700 }}>Enrolled</span>
               </div>
               <div className="admin-stat-value">{counts.students}</div>
               <div className="admin-stat-hint">Authorized for online exams</div>
@@ -921,7 +853,7 @@ export default function AdminUsers() {
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: '#2D5BD0',
+                    color: '#0D7A5F',
                     fontSize: '0.72rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -1084,9 +1016,9 @@ export default function AdminUsers() {
                                 fontSize: '0.7rem',
                                 fontWeight: 600,
                                 textTransform: 'capitalize',
-                                backgroundColor: user.role === 'teacher' ? '#E3F1EC' : '#E6EDFB',
-                                color: user.role === 'teacher' ? '#0E6B58' : '#2347A8',
-                                border: `1px solid ${user.role === 'teacher' ? '#B7DACD' : '#BFD0F3'}`,
+                                backgroundColor: user.role === 'teacher' ? '#E3F1EC' : '#E3F2EC',
+                                color: user.role === 'teacher' ? '#0B6E56' : '#0D7A5F',
+                                border: `1px solid ${user.role === 'teacher' ? '#B7DACD' : '#B5DBD0'}`,
                               }}
                             >
                               {user.role}
@@ -1397,7 +1329,7 @@ export default function AdminUsers() {
                 <button
                   type="submit"
                   className="btn-action"
-                  style={{ background: '#2D5BD0', color: '#FFFFFF', padding: '5px 14px' }}
+                  style={{ background: '#0D7A5F', color: '#FFFFFF', padding: '5px 14px' }}
                 >
                   Save & Authorize
                 </button>
@@ -1498,7 +1430,7 @@ export default function AdminUsers() {
           <div className="drawer-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
             <div className="drawer-header">
               <div>
-                <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#2D5BD0', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#0D7A5F', fontWeight: 700 }}>
                   Verification Dossier
                 </span>
                 <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', margin: '1px 0 0', color: 'var(--adm-text)' }}>
@@ -1540,7 +1472,7 @@ export default function AdminUsers() {
                     <div className="id-card-watermark">EXAM</div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
                       <div>
-                        <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9DB6F5' }}>
+                        <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6EE7B7' }}>
                           Institutional Identity Card
                         </div>
                         <div style={{ fontWeight: 700, fontSize: '0.95rem', marginTop: '1px' }}>
@@ -1582,24 +1514,24 @@ export default function AdminUsers() {
                           .map((n) => n[0])
                           .slice(0, 2)
                           .join('')}
-                        <span style={{ fontSize: '0.55rem', color: '#9DB6F5', marginTop: '2px' }}>VERIFIED</span>
+                        <span style={{ fontSize: '0.55rem', color: '#6EE7B7', marginTop: '2px' }}>VERIFIED</span>
                       </div>
 
                       <div style={{ fontSize: '0.78rem', lineHeight: 1.5 }}>
                         <div>
-                          <span style={{ color: '#9DB6F5' }}>ID Code: </span>
+                          <span style={{ color: '#6EE7B7' }}>ID Code: </span>
                           <strong style={{ fontFamily: 'monospace' }}>{drawerUser.identifier}</strong>
                         </div>
                         <div>
-                          <span style={{ color: '#9DB6F5' }}>Program: </span>
+                          <span style={{ color: '#6EE7B7' }}>Program: </span>
                           <span>{drawerUser.subDetails}</span>
                         </div>
                         <div>
-                          <span style={{ color: '#9DB6F5' }}>Dept: </span>
+                          <span style={{ color: '#6EE7B7' }}>Dept: </span>
                           <span>{drawerUser.department}</span>
                         </div>
                         <div>
-                          <span style={{ color: '#9DB6F5' }}>Doc Ref: </span>
+                          <span style={{ color: '#6EE7B7' }}>Doc Ref: </span>
                           <span style={{ fontFamily: 'monospace', fontSize: '0.72rem' }}>{drawerUser.idProofUrl}</span>
                         </div>
                       </div>

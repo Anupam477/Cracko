@@ -22,13 +22,13 @@ export default function PasswordStrength({ password = '' }) {
       case 1:
         return '#B8433F'; // error red
       case 2:
-        return '#5F6B7D'; // slate neutral
+        return '#5A6260'; // muted ink
       case 3:
-        return '#2D5BD0'; // sapphire
+        return '#10B981'; // mint emerald
       case 4:
-        return '#2F7D5B'; // success emerald
+        return '#0D7A5F'; // cracko emerald
       default:
-        return '#E1E6EE';
+        return '#E2E8E5';
     }
   };
 

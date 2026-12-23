@@ -6,25 +6,25 @@
    ========================================================================== */
 
 :root {
-  --sp-bg: #F8FAFC;
+  --sp-bg: #F5F8F6;
   --sp-surface: #FFFFFF;
   --sp-surface-hover: #F8FAFC;
   --sp-surface-active: #F1F5F9;
-  --sp-text-primary: #0F172A;
-  --sp-text-secondary: #334155;
-  --sp-text-muted: #64748B;
+  --sp-text-primary: #0D1110;
+  --sp-text-secondary: #3E4B47;
+  --sp-text-muted: #5A6260;
   --sp-text-subtle: #94A3B8;
-  --sp-border: #E2E8F0;
+  --sp-border: #E2E8E5;
   --sp-border-subtle: #F1F5F9;
   --sp-border-hover: #CBD5E1;
 
   /* Brand Violet / Indigo */
-  --sp-brand: #6366F1;
-  --sp-brand-hover: #4F46E5;
-  --sp-brand-light: #EEF2FF;
-  --sp-brand-border: #C7D2FE;
-  --sp-brand-text: #4F46E5;
-  --sp-brand-ring: rgba(99, 102, 241, 0.15);
+  --sp-brand: #0D7A5F;
+  --sp-brand-hover: #0A614B;
+  --sp-brand-light: #E3F2EC;
+  --sp-brand-border: #B5DBD0;
+  --sp-brand-text: #0A614B;
+  --sp-brand-ring: rgba(13, 122, 95, 0.18);
 
   /* Difficulty & Status Accents */
   --sp-rose-bg: #FEE2E2;
@@ -51,24 +51,24 @@
 
 /* Dark Theme Overrides */
 [data-student-theme="dark"] {
-  --sp-bg: #090D16;
-  --sp-surface: #111827;
-  --sp-surface-hover: #172033;
-  --sp-surface-active: #1F293D;
+  --sp-bg: #0A100E;
+  --sp-surface: #121A17;
+  --sp-surface-hover: #18231F;
+  --sp-surface-active: #202E29;
   --sp-text-primary: #F8FAFC;
   --sp-text-secondary: #CBD5E1;
   --sp-text-muted: #8E9BAE;
   --sp-text-subtle: #64748B;
-  --sp-border: #1E293B;
-  --sp-border-subtle: #172033;
+  --sp-border: #202E29;
+  --sp-border-subtle: #18231F;
   --sp-border-hover: #334155;
 
-  --sp-brand: #818CF8;
-  --sp-brand-hover: #6366F1;
-  --sp-brand-light: #1A1D36;
-  --sp-brand-border: #3730A3;
-  --sp-brand-text: #A5B4FC;
-  --sp-brand-ring: rgba(129, 140, 248, 0.22);
+  --sp-brand: #34D399;
+  --sp-brand-hover: #0D7A5F;
+  --sp-brand-light: rgba(16, 185, 129, 0.14);
+  --sp-brand-border: #1E503E;
+  --sp-brand-text: #6EE7B7;
+  --sp-brand-ring: rgba(52, 211, 153, 0.22);
 
   --sp-rose-bg: #3B1219;
   --sp-rose-text: #F87171;
@@ -88,20 +88,25 @@
    Typography Strict Override (Eliminates serif leakage)
    ========================================================================== */
 .student-layout,
-.student-layout * {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif !important;
+.student-layout *:not(.ck-app-title):not(.ck-app-eyebrow):not(code):not(pre) {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   box-sizing: border-box;
 }
 
-.student-layout h1,
+.student-layout h1 {
+  font-family: 'Embolism Spark', 'EB Garamond', Georgia, serif !important;
+  letter-spacing: 0.004em;
+  font-weight: 400;
+}
+
 .student-layout h2,
 .student-layout h3,
 .student-layout h4,
 .student-layout h5,
 .student-layout h6 {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  letter-spacing: -0.025em;
-  font-weight: 700;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.02em;
+  font-weight: 600;
 }
 
 /* Base Layout Structure */
@@ -165,12 +170,12 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  background: linear-gradient(135deg, #0D7A5F 0%, #10B981 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #FFFFFF;
-  box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 3px 10px rgba(13, 122, 95, 0.28);
 }
 
 .student-logo-text {
@@ -339,7 +344,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #6366F1;
+  background: #0D7A5F;
   color: #FFFFFF;
   font-size: 0.75rem;
   font-weight: 700;
@@ -714,7 +719,7 @@ input:checked + .sp-toggle-slider:before {
   padding: 0.85rem 1.5rem;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+  background: linear-gradient(135deg, #0D7A5F 0%, #0A614B 100%);
   color: #FFFFFF;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -728,7 +733,7 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .sp-generate-btn:hover {
-  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+  background: linear-gradient(135deg, #0A614B 0%, #08523F 100%);
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
 }
@@ -1244,8 +1249,8 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .rv-q-type {
-  background-color: #EEF2FF;
-  color: #4F46E5;
+  background-color: #E3F2EC;
+  color: #0A614B;
   font-size: 0.6875rem;
   font-weight: 600;
   padding: 0.2rem 0.6rem;
@@ -1254,7 +1259,7 @@ input:checked + .sp-toggle-slider:before {
 
 [data-student-theme="dark"] .rv-q-type {
   background-color: #1E1B4B;
-  color: #A5B4FC;
+  color: #6EE7B7;
 }
 
 .rv-q-status-skipped {
@@ -1395,8 +1400,8 @@ input:checked + .sp-toggle-slider:before {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background-color: #EEF2FF;
-  color: #4F46E5;
+  background-color: #E3F2EC;
+  color: #0A614B;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1405,7 +1410,7 @@ input:checked + .sp-toggle-slider:before {
 
 [data-student-theme="dark"] .rv-bot-icon {
   background-color: #1E1B4B;
-  color: #A5B4FC;
+  color: #6EE7B7;
 }
 
 .rv-cta-desc {
@@ -1420,7 +1425,7 @@ input:checked + .sp-toggle-slider:before {
   padding: 0.75rem 1rem;
   border-radius: 10px;
   border: none;
-  background: #4F46E5;
+  background: #0A614B;
   color: #FFFFFF;
   font-size: 0.875rem;
   font-weight: 600;
@@ -1435,14 +1440,14 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .rv-retake-btn:hover {
-  background: #4338CA;
+  background: #08523F;
   transform: translateY(-1px);
 }
 
 .rv-new-test-link {
   font-size: 0.84375rem;
   font-weight: 600;
-  color: #4F46E5;
+  color: #0A614B;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1774,7 +1779,7 @@ input:checked + .sp-toggle-slider:before {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  background: linear-gradient(135deg, #0D7A5F 0%, #10B981 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -1857,7 +1862,7 @@ input:checked + .sp-toggle-slider:before {
   gap: 6px;
   padding: 0.4rem 1.15rem;
   border-radius: 8px;
-  background: #4F46E5;
+  background: #0A614B;
   color: #FFFFFF;
   border: none;
   font-size: 0.8125rem;
@@ -1868,7 +1873,7 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-submit-btn:hover {
-  background: #4338CA;
+  background: #08523F;
   transform: translateY(-1px);
 }
 
@@ -1932,7 +1937,7 @@ input:checked + .sp-toggle-slider:before {
 
 .er-progress-fill {
   height: 100%;
-  background: #6366F1;
+  background: #0D7A5F;
   border-radius: 9999px;
   transition: width 180ms ease;
 }
@@ -1967,28 +1972,28 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-palette-btn:hover {
-  border-color: #6366F1;
+  border-color: #0D7A5F;
   color: var(--sp-text-primary);
 }
 
 .er-palette-btn.active {
-  background-color: #4F46E5 !important;
+  background-color: #0A614B !important;
   color: #FFFFFF !important;
-  border-color: #4F46E5 !important;
+  border-color: #0A614B !important;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
 }
 
 .er-palette-btn.answered:not(.active) {
   background-color: rgba(99, 102, 241, 0.08);
-  border-color: #6366F1;
-  color: #4F46E5;
+  border-color: #0D7A5F;
+  color: #0A614B;
   font-weight: 700;
 }
 
 [data-student-theme="dark"] .er-palette-btn.answered:not(.active) {
   background-color: rgba(129, 140, 248, 0.12);
-  border-color: #818CF8;
-  color: #A5B4FC;
+  border-color: #34D399;
+  color: #6EE7B7;
 }
 
 .er-palette-btn.flagged:not(.active) {
@@ -2020,7 +2025,7 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-legend-dot.answered {
-  background-color: #4F46E5;
+  background-color: #0A614B;
 }
 
 .er-legend-dot.flagged {
@@ -2078,13 +2083,13 @@ input:checked + .sp-toggle-slider:before {
   font-weight: 600;
   padding: 0.15rem 0.55rem;
   border-radius: 5px;
-  background-color: #EEF2FF;
-  color: #4F46E5;
+  background-color: #E3F2EC;
+  color: #0A614B;
 }
 
 [data-student-theme="dark"] .er-type-pill {
   background-color: #1E2342;
-  color: #A5B4FC;
+  color: #6EE7B7;
 }
 
 .er-marks-pill {
@@ -2154,12 +2159,12 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-option-row.selected {
-  border: 2px solid #4F46E5 !important;
+  border: 2px solid #0A614B !important;
   background-color: #F8FAFC;
 }
 
 [data-student-theme="dark"] .er-option-row.selected {
-  border: 2px solid #818CF8 !important;
+  border: 2px solid #34D399 !important;
   background-color: #172033;
 }
 
@@ -2185,15 +2190,15 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-option-row.selected .er-option-badge {
-  background-color: #4F46E5;
+  background-color: #0A614B;
   color: #FFFFFF;
-  border-color: #4F46E5;
+  border-color: #0A614B;
 }
 
 [data-student-theme="dark"] .er-option-row.selected .er-option-badge {
-  background-color: #818CF8;
+  background-color: #34D399;
   color: #090D16;
-  border-color: #818CF8;
+  border-color: #34D399;
 }
 
 .er-option-text {
@@ -2252,7 +2257,7 @@ input:checked + .sp-toggle-slider:before {
   gap: 5px;
   padding: 0.45rem 1.25rem;
   border-radius: 8px;
-  background-color: #4F46E5;
+  background-color: #0A614B;
   border: none;
   color: #FFFFFF;
   font-size: 0.8125rem;
@@ -2263,7 +2268,7 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-next-btn:hover {
-  background-color: #4338CA;
+  background-color: #08523F;
   transform: translateY(-1px);
 }
 
@@ -2386,18 +2391,18 @@ input:checked + .sp-toggle-slider:before {
   gap: 6px;
   padding: 2px 10px;
   border-radius: 12px;
-  background-color: #EEF2FF;
-  color: #4F46E5;
+  background-color: #E3F2EC;
+  color: #0A614B;
   font-size: 0.71875rem;
   font-weight: 700;
-  border: 1px solid #C7D2FE;
+  border: 1px solid #B5DBD0;
   animation: erOcrPulse 1.6s ease-in-out infinite;
 }
 
 [data-student-theme="dark"] .er-ocr-pill-loading {
   background-color: #1E1B4B;
-  color: #A5B4FC;
-  border-color: #3730A3;
+  color: #6EE7B7;
+  border-color: #1E503E;
 }
 
 .er-ocr-pill-success {
@@ -2447,9 +2452,9 @@ input:checked + .sp-toggle-slider:before {
 }
 
 .er-ocr-btn-action.active {
-  background-color: #4F46E5;
+  background-color: #0A614B;
   color: #FFFFFF;
-  border-color: #4F46E5;
+  border-color: #0A614B;
 }
 
 .er-ocr-btn-delete {

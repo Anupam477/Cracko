@@ -153,7 +153,7 @@ export default function Signup({ roleOverride }) {
         to={`/login/${role}`}
         style={{
           fontWeight: 600,
-          color: role === 'teacher' ? '#0E6B58' : '#2D5BD0',
+          color: '#0D7A5F',
         }}
       >
         Log in
@@ -233,10 +233,11 @@ export default function Signup({ roleOverride }) {
 
           <h3
             style={{
-              fontSize: '1.35rem',
-              fontFamily: 'var(--font-heading)',
-              color: '#0B1B33',
-              marginBottom: '0.6rem',
+              fontSize: '1.65rem',
+              fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif",
+              fontWeight: 400,
+              color: '#0D1110',
+              marginBottom: '0.5rem',
             }}
           >
             Registration submitted for review
@@ -244,9 +245,9 @@ export default function Signup({ roleOverride }) {
 
           <p
             style={{
-              fontSize: '0.9375rem',
-              color: '#5F6B7D',
-              lineHeight: 1.5,
+              fontSize: '0.92rem',
+              color: '#5A6260',
+              lineHeight: 1.55,
               marginBottom: '1.25rem',
             }}
           >
@@ -255,15 +256,15 @@ export default function Signup({ roleOverride }) {
 
           <div
             style={{
-              backgroundColor: '#EFF6FF',
-              border: '1px solid #BFDBFE',
-              borderRadius: '8px',
-              padding: '0.85rem 1rem',
-              color: '#1E40AF',
+              backgroundColor: '#E3F2EC',
+              border: '1px solid #B5DBD0',
+              borderRadius: '12px',
+              padding: '0.88rem 1rem',
+              color: '#0A614B',
               fontSize: '0.8125rem',
               textAlign: 'left',
               lineHeight: 1.45,
-              marginBottom: '1.75rem',
+              marginBottom: '1.65rem',
             }}
           >
             <strong>Institutional Verification Queue:</strong> Your credentials have been submitted to the administrator console. Proceed to log in to monitor your live admission status.
@@ -395,14 +396,14 @@ export default function Signup({ roleOverride }) {
                       }}
                       style={{
                         width: '100%',
-                        height: '42px',
-                        padding: '0 2.25rem 0 0.875rem',
+                        height: '43px',
+                        padding: '0 2.25rem 0 0.9rem',
                         fontSize: '0.9375rem',
                         fontFamily: 'var(--font-body)',
-                        color: classYearSelect ? '#14233C' : '#94A3B8',
+                        color: classYearSelect ? '#0D1110' : '#8A9491',
                         backgroundColor: '#FFFFFF',
-                        border: `1px solid ${errors.classYear ? '#B8433F' : '#E1E6EE'}`,
-                        borderRadius: '6px',
+                        border: `1px solid ${errors.classYear ? '#B8433F' : '#DCE4E0'}`,
+                        borderRadius: '10px',
                         outline: 'none',
                         cursor: 'pointer',
                         appearance: 'none',
@@ -412,13 +413,13 @@ export default function Signup({ roleOverride }) {
                       }}
                       onFocus={(e) => {
                         if (!errors.classYear) {
-                          e.currentTarget.style.borderColor = '#2D5BD0';
-                          e.currentTarget.style.boxShadow = '0 0 0 3px rgba(45, 91, 208, 0.22)';
+                          e.currentTarget.style.borderColor = '#0D7A5F';
+                          e.currentTarget.style.boxShadow = '0 0 0 3px rgba(13, 122, 95, 0.2)';
                         }
                       }}
                       onBlurCapture={(e) => {
                         if (!errors.classYear) {
-                          e.currentTarget.style.borderColor = '#E1E6EE';
+                          e.currentTarget.style.borderColor = '#DCE4E0';
                           e.currentTarget.style.boxShadow = 'none';
                         }
                       }}
@@ -461,23 +462,23 @@ export default function Signup({ roleOverride }) {
                         onChange={handleCustomClassYearChange}
                         style={{
                           width: '100%',
-                          height: '38px',
-                          padding: '0 0.875rem',
+                          height: '40px',
+                          padding: '0 0.9rem',
                           fontSize: '0.875rem',
                           fontFamily: 'var(--font-body)',
-                          color: '#14233C',
-                          backgroundColor: '#F8FAFC',
-                          border: `1px solid ${errors.classYear ? '#B8433F' : '#CBD5E1'}`,
-                          borderRadius: '6px',
+                          color: '#0D1110',
+                          backgroundColor: '#F5F8F6',
+                          border: `1px solid ${errors.classYear ? '#B8433F' : '#DCE4E0'}`,
+                          borderRadius: '10px',
                           outline: 'none',
                           boxSizing: 'border-box',
                         }}
                         onFocus={(e) => {
-                          e.currentTarget.style.borderColor = '#2D5BD0';
-                          e.currentTarget.style.boxShadow = '0 0 0 2px rgba(45, 91, 208, 0.2)';
+                          e.currentTarget.style.borderColor = '#0D7A5F';
+                          e.currentTarget.style.boxShadow = '0 0 0 2px rgba(13, 122, 95, 0.2)';
                         }}
                         onBlurCapture={(e) => {
-                          e.currentTarget.style.borderColor = '#CBD5E1';
+                          e.currentTarget.style.borderColor = '#DCE4E0';
                           e.currentTarget.style.boxShadow = 'none';
                         }}
                         autoFocus

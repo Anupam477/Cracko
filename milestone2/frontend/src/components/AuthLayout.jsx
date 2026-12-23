@@ -49,7 +49,8 @@ export default function AuthLayout({
         display: 'flex',
         minHeight: '100vh',
         width: '100%',
-        backgroundColor: '#F7F9FC',
+        backgroundColor: '#F5F8F6',
+        backgroundImage: 'radial-gradient(60% 45% at 88% 10%, rgba(227, 242, 236, 0.72) 0%, transparent 70%)',
       }}
     >
       {/* Left Panel: Midnight Navy (approx 45% width) */}
@@ -277,26 +278,29 @@ export default function AuthLayout({
           style={{
             width: '100%',
             maxWidth: '460px',
-            backgroundColor: '#FFFFFF',
-            borderRadius: '12px',
-            border: '1px solid #E1E6EE',
-            padding: '2.5rem 2.25rem',
-            boxShadow: '0 10px 28px -4px rgba(11, 27, 51, 0.08), 0 4px 12px -2px rgba(11, 27, 51, 0.04)',
+            backgroundColor: 'rgba(255, 255, 255, 0.94)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            borderRadius: '20px',
+            border: '1px solid rgba(13, 17, 16, 0.09)',
+            padding: '2.35rem 2.25rem',
+            boxShadow: '0 24px 52px -24px rgba(13, 17, 16, 0.16), 0 4px 12px -2px rgba(13, 17, 16, 0.04)',
           }}
         >
           {/* Header of Form Card */}
-          <div style={{ marginBottom: '1.75rem' }}>
+          <div style={{ marginBottom: '1.65rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
               <Badge variant={role}>{roleDisplayNames[role] || 'Portal'}</Badge>
             </div>
 
             <h2
               style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: '1.65rem',
-                fontWeight: 600,
-                color: '#0B1B33',
-                marginBottom: '0.4rem',
+                fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif",
+                fontSize: '2.05rem',
+                fontWeight: 400,
+                lineHeight: 1.08,
+                color: '#0D1110',
+                marginBottom: '0.45rem',
               }}
             >
               {title}
@@ -305,9 +309,9 @@ export default function AuthLayout({
             {subtitle && (
               <p
                 style={{
-                  fontSize: '0.875rem',
-                  color: '#5F6B7D',
-                  lineHeight: 1.5,
+                  fontSize: '0.88rem',
+                  color: '#5A6260',
+                  lineHeight: 1.55,
                   margin: 0,
                 }}
               >
@@ -323,12 +327,12 @@ export default function AuthLayout({
           {footerLink && (
             <div
               style={{
-                marginTop: '1.75rem',
-                paddingTop: '1.25rem',
-                borderTop: '1px solid #E1E6EE',
+                marginTop: '1.65rem',
+                paddingTop: '1.2rem',
+                borderTop: '1px solid #E2E8E5',
                 textAlign: 'center',
                 fontSize: '0.875rem',
-                color: '#5F6B7D',
+                color: '#5A6260',
               }}
             >
               {footerLink}
