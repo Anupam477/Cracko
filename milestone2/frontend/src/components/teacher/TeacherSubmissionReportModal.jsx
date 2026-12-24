@@ -1,37 +1,59 @@
 import React, { useState } from 'react';
-import { SAMPLE_PROCTORING_INCIDENTS } from '../../utils/mockApi';
+import {
+  ArrowLeft,
+  Check,
+  X,
+  User,
+  Sparkles,
+  Save,
+  ShieldCheck,
+  AlertTriangle,
+  Eye,
+  Zap,
+  Play,
+} from 'lucide-react';
+import { SAMPLE_PROCTORING_INCIDENTS, saveStudentSubmission } from '../../utils/mockApi';
+import MathText from '../student/MathText';
 
 /**
  * TeacherSubmissionReportModal
- * Comprehensive proctoring audit and examination evaluation view matching institutional educator standard.
- * Features:
- * - 2-Column Evaluation & Audit Studio (Left: Candidate responses & Grading, Right: Incident Timeline & Score breakdown)
- * - Chronological incident timeline with exact wall-clock timestamps and elapsed offsets (e.g. "6:02:45 PM · 21s in")
- * - Incident frequency chips (e.g. "Window lost focus ×2", "Looking away ×3", "Page reloaded ×1")
- * - Question-by-question candidate response inspection with green/red status badges
- * - Multiple-choice student selection vs correct option visual diff
- * - Written responses with uploaded handwritten sheet previews
- * - Manual educator mark overrides, feedback notes, and AI grading assistant
+ * Comprehensive proctoring audit and examination evaluation view.
+ * Theme-aware across Light & Dark mode, with KaTeX rendering and persistent mark overrides.
  */
 export default function TeacherSubmissionReportModal({
   submission,
   onClose,
+  onSubmissionUpdated,
 }) {
   const [grades, setGrades] = useState(() => {
     const initial = {};
     if (submission?.review) {
       submission.review.forEach((item, idx) => {
-        initial[idx] = item.isCorrect ? item.maxMarks : 0;
+        const defaultEarned =
+          item.awardedMarks !== undefined
+            ? Number(item.awardedMarks)
+            : item.isCorrect
+            ? Number(item.maxMarks || 5)
+            : 0;
+        initial[idx] = defaultEarned;
       });
     }
     return initial;
   });
 
-  const [feedback, setFeedback] = useState({});
+  const [feedback, setFeedback] = useState(() => {
+    const initial = {};
+    if (submission?.review) {
+      submission.review.forEach((item, idx) => {
+        if (item.teacherFeedback) initial[idx] = item.teacherFeedback;
+      });
+    }
+    return initial;
+  });
+
   const [savedGrades, setSavedGrades] = useState({});
   const [selectedEvidenceSnapshot, setSelectedEvidenceSnapshot] = useState(null);
 
-  // Active proctoring incidents list - initialized with real session timeline or institutional sample
   const [incidents, setIncidents] = useState(() => {
     if (submission?.proctoring?.incidentTimeline && submission.proctoring.incidentTimeline.length > 0) {
       return submission.proctoring.incidentTimeline;
@@ -44,20 +66,39 @@ export default function TeacherSubmissionReportModal({
   const proctoring = submission.proctoring || {};
   const referencePhoto = submission.referencePhoto || proctoring.referencePhoto || null;
 
-  const integrityScore = proctoring.integrityScore !== undefined
-    ? proctoring.integrityScore
-    : Math.max(20, 100 - incidents.length * 5);
+  const integrityScore =
+    proctoring.integrityScore !== undefined
+      ? proctoring.integrityScore
+      : Math.max(20, 100 - incidents.length * 5);
   const isClean = incidents.length === 0 && integrityScore >= 80;
   const isModerate = incidents.length > 0 && integrityScore >= 55;
 
-  // Breakdown metrics requested by institutional proctoring guidelines
   const suspiciousCount = proctoring.totalSuspiciousActivities ?? proctoring.totalIncidents ?? incidents.length;
-  const movedAwayCount = proctoring.totalMovedAway ?? proctoring.totalFaceAbsences ?? incidents.filter((i) => i.type === 'FACE_ABSENT' || i.title?.toLowerCase().includes('face not visible') || i.title?.toLowerCase().includes('face not detected')).length;
-  const multipleFacesCount = proctoring.totalMultipleFaces ?? incidents.filter((i) => i.type === 'MULTIPLE_FACES' || i.title?.toLowerCase().includes('multiple faces')).length;
-  const tabSwitchesCount = proctoring.totalTabSwitches ?? incidents.filter((i) => i.type === 'TAB_SWITCH' || i.type === 'WINDOW_BLUR' || i.title?.toLowerCase().includes('tab')).length;
-  const fullscreenExitsCount = proctoring.totalFullscreenExits ?? incidents.filter((i) => i.type === 'FULLSCREEN_EXIT' || i.title?.toLowerCase().includes('full-screen')).length;
+  const movedAwayCount =
+    proctoring.totalMovedAway ??
+    proctoring.totalFaceAbsences ??
+    incidents.filter(
+      (i) =>
+        i.type === 'FACE_ABSENT' ||
+        i.title?.toLowerCase().includes('face not visible') ||
+        i.title?.toLowerCase().includes('face not detected')
+    ).length;
+  const multipleFacesCount =
+    proctoring.totalMultipleFaces ??
+    incidents.filter(
+      (i) => i.type === 'MULTIPLE_FACES' || i.title?.toLowerCase().includes('multiple faces')
+    ).length;
+  const tabSwitchesCount =
+    proctoring.totalTabSwitches ??
+    incidents.filter(
+      (i) => i.type === 'TAB_SWITCH' || i.type === 'WINDOW_BLUR' || i.title?.toLowerCase().includes('tab')
+    ).length;
+  const fullscreenExitsCount =
+    proctoring.totalFullscreenExits ??
+    incidents.filter(
+      (i) => i.type === 'FULLSCREEN_EXIT' || i.title?.toLowerCase().includes('full-screen')
+    ).length;
 
-  // Incident counts breakdown
   const incidentCounts = incidents.reduce((acc, inc) => {
     const key = inc.title || inc.event || inc.type || 'Incident';
     acc[key] = (acc[key] || 0) + 1;
@@ -78,50 +119,96 @@ export default function TeacherSubmissionReportModal({
     ];
     const picked = sampleTypes[incidents.length % sampleTypes.length];
 
-    const newInc = {
-      id: `sim_${Date.now()}`,
-      title: picked.title,
-      event: picked.title,
-      timestamp: timeStr,
-      time: timeStr,
-      elapsedDisplay,
-      type: picked.type,
-      detail: picked.detail,
-      severity: picked.severity,
-    };
-    setIncidents((prev) => [...prev, newInc]);
+    setIncidents((prev) => [
+      ...prev,
+      {
+        id: `sim_${Date.now()}`,
+        title: picked.title,
+        event: picked.title,
+        timestamp: timeStr,
+        time: timeStr,
+        elapsedDisplay,
+        type: picked.type,
+        detail: picked.detail,
+        severity: picked.severity,
+      },
+    ]);
   };
 
-  const handleResetClean = () => {
-    setIncidents([]);
-  };
-
-  const handleReloadDefaultTimeline = () => {
-    setIncidents(SAMPLE_PROCTORING_INCIDENTS);
-  };
-
-  // Objective vs Subjective score breakdown
   const reviews = submission.review || [];
   const objectiveScore = reviews
-    .filter((r) => r.type === 'Multiple choice' || r.type === 'Multi-select')
-    .reduce((sum, r) => sum + (r.isCorrect ? (r.maxMarks || 5) : 0), 0);
+    .filter((r) => r.type === 'Multiple choice' || r.type === 'Multi-select' || r.type === 'mcq' || r.type === 'multi-select')
+    .reduce((sum, r, rIdx) => {
+      const idx = reviews.indexOf(r);
+      const val = grades[idx >= 0 ? idx : rIdx];
+      return sum + (val !== undefined ? Number(val) : r.isCorrect ? Number(r.maxMarks || 5) : 0);
+    }, 0);
 
   const subjectiveScore = reviews
-    .filter((r) => r.type !== 'Multiple choice' && r.type !== 'Multi-select')
-    .reduce((sum, r) => sum + (r.isCorrect ? (r.maxMarks || 5) : 0), 0);
+    .filter((r) => r.type !== 'Multiple choice' && r.type !== 'Multi-select' && r.type !== 'mcq' && r.type !== 'multi-select')
+    .reduce((sum, r, rIdx) => {
+      const idx = reviews.indexOf(r);
+      const val = grades[idx >= 0 ? idx : rIdx];
+      return sum + (val !== undefined ? Number(val) : r.isCorrect ? Number(r.maxMarks || 5) : 0);
+    }, 0);
 
-  const totalScore = submission.score || (objectiveScore + subjectiveScore);
-  const totalMaxMarks = submission.totalMarks || 100;
+  const totalMaxMarks =
+    reviews.reduce((sum, r) => sum + Number(r.maxMarks || 5), 0) || submission.totalMarks || 100;
+  const totalScore = reviews.length > 0 ? objectiveScore + subjectiveScore : (submission.score || 0);
 
-  const handleGradeChange = (idx, val) => {
-    setGrades((prev) => ({ ...prev, [idx]: Number(val) }));
+  const handleGradeChange = (idx, val, maxMarks = 5) => {
+    const clamped = Math.max(0, Math.min(Number(maxMarks) || 10, Number(val) || 0));
+    setGrades((prev) => ({ ...prev, [idx]: clamped }));
   };
 
   const handleFeedbackChange = (idx, val) => {
     setFeedback((prev) => ({ ...prev, [idx]: val }));
   };
 
+  const persistTeacherEdits = (nextGrades, nextFeedback) => {
+    const updatedReview = reviews.map((r, i) => {
+      const maxM = Number(r.maxMarks || 5);
+      const earned =
+        nextGrades[i] !== undefined
+          ? Number(nextGrades[i])
+          : r.isCorrect
+          ? maxM
+          : 0;
+      return {
+        ...r,
+        awardedMarks: earned,
+        marks: `${earned} / ${maxM}`,
+        isCorrect: earned >= maxM * 0.5 && earned > 0,
+        teacherFeedback: nextFeedback[i] || r.teacherFeedback || '',
+      };
+    });
+
+    const newScore = updatedReview.reduce((acc, r) => acc + Number(r.awardedMarks || 0), 0);
+    const newMax = updatedReview.reduce((acc, r) => acc + Number(r.maxMarks || 5), 0) || totalMaxMarks;
+    const newPct = newMax > 0 ? Math.round((newScore / newMax) * 100) : 0;
+    const newCorrect = updatedReview.filter((r) => r.isCorrect).length;
+
+    const updatedSubmission = {
+      ...submission,
+      score: newScore,
+      totalMarks: newMax,
+      percentage: newPct,
+      correctCount: newCorrect,
+      wrongCount: Math.max(0, updatedReview.length - newCorrect),
+      review: updatedReview,
+    };
+
+    try {
+      saveStudentSubmission(updatedSubmission);
+      window.dispatchEvent(new Event('examai_submissions_updated'));
+      if (onSubmissionUpdated) onSubmissionUpdated(updatedSubmission);
+    } catch {
+      // ignore storage write failure
+    }
+  };
+
   const handleSaveGrade = (idx) => {
+    persistTeacherEdits(grades, feedback);
     setSavedGrades((prev) => ({ ...prev, [idx]: true }));
     setTimeout(() => {
       setSavedGrades((prev) => ({ ...prev, [idx]: false }));
@@ -129,98 +216,45 @@ export default function TeacherSubmissionReportModal({
   };
 
   const handleAiAutoGrade = (idx, maxMarks) => {
-    // Simulates Gemini AI rubric evaluation
     const suggested = Math.round(maxMarks * 0.9);
-    setGrades((prev) => ({ ...prev, [idx]: suggested }));
-    setFeedback((prev) => ({
-      ...prev,
+    const nextGrades = { ...grades, [idx]: suggested };
+    const nextFeedback = {
+      ...feedback,
       [idx]: 'AI Evaluation: Clear formulation of principles, accurate terminology and valid boundary conditions cited.',
-    }));
+    };
+    setGrades(nextGrades);
+    setFeedback(nextFeedback);
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1.25rem',
-        animation: 'spFadeIn 0.2s ease',
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '1180px',
-          height: '92vh',
-          backgroundColor: '#F8FAFC',
-          borderRadius: '20px',
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.4)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          border: '1px solid #E2E8F0',
-        }}
-      >
+    <div className="tp-audit-backdrop">
+      <div className="tp-audit-modal">
         {/* Top Header Bar */}
-        <div
-          style={{
-            padding: '1.1rem 1.75rem',
-            borderBottom: '1px solid #E2E8F0',
-            backgroundColor: '#FFFFFF',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div className="tp-audit-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
             <button
               type="button"
+              className="teacher-btn-secondary"
               onClick={onClose}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#475569',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
+              style={{ padding: '0.4rem 0.8rem', fontSize: '0.8125rem' }}
             >
-              &larr; Back to all attempts
+              <ArrowLeft size={14} /> Back to all attempts
             </button>
 
-            <span style={{ color: '#CBD5E1' }}>|</span>
-
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--tp-text-primary)' }}>
                   {submission.studentName || 'Student'}
                 </span>
-                <span style={{ fontSize: '0.78125rem', color: '#64748B' }}>
+                <span style={{ fontSize: '0.78125rem', color: 'var(--tp-text-muted)' }}>
                   ({submission.studentEmail})
                 </span>
-                <span
-                  style={{
-                    backgroundColor: isClean ? '#ECFDF5' : isModerate ? '#FEF3C7' : '#FEF2F2',
-                    color: isClean ? '#059669' : isModerate ? '#D97706' : '#DC2626',
-                    fontSize: '0.6875rem',
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: '12px',
-                  }}
-                >
-                  {isClean ? '✓ Clean Integrity' : isModerate ? '⚠️ Suspicious Events' : '🚨 High Risk Proctoring'}
+                <span className={`tp-pill-badge ${isClean ? 'is-clean' : isModerate ? 'is-warn' : 'is-danger'}`}>
+                  {isClean ? <Check size={12} /> : <AlertTriangle size={12} />}
+                  {isClean ? 'Clean Integrity' : isModerate ? 'Suspicious Events' : 'High Risk Proctoring'}
                 </span>
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--tp-text-muted)', marginTop: '2px' }}>
                 Exam: <strong>{submission.testTitle}</strong> &bull; Code: <strong>{submission.testCode}</strong> &bull; Submitted: {submission.timestampDisplay || 'Recently'}
               </div>
             </div>
@@ -229,152 +263,101 @@ export default function TeacherSubmissionReportModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close audit modal"
             style={{
               background: 'transparent',
               border: 'none',
-              fontSize: '1.25rem',
-              color: '#94A3B8',
+              color: 'var(--tp-text-muted)',
               cursor: 'pointer',
-              lineHeight: 1,
+              padding: '4px',
+              display: 'inline-flex',
             }}
           >
-            ✕
+            <X size={20} />
           </button>
         </div>
 
-        {/* 2-Column Body (Left: Responses & Grading, Right: Incident Timeline & Score Breakdown) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 0.95fr)',
-            gap: '1.5rem',
-            padding: '1.5rem 1.75rem',
-            overflowY: 'auto',
-            flex: 1,
-          }}
-        >
+        {/* 2-Column Body */}
+        <div className="tp-audit-grid">
           {/* Left Column: Candidate Question Responses & Grading */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--tp-text-primary)', margin: 0 }}>
               Candidate Question Responses &amp; Evaluation
             </h3>
 
             {reviews.length === 0 ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#64748B', backgroundColor: '#FFFFFF', borderRadius: '12px' }}>
+              <div className="tp-audit-card" style={{ textAlign: 'center', color: 'var(--tp-text-muted)' }}>
                 No recorded candidate answers found for this examination attempt.
               </div>
             ) : (
               reviews.map((item, idx) => {
-                const currentGrade = grades[idx] !== undefined ? grades[idx] : (item.isCorrect ? item.maxMarks : 0);
+                const maxM = Number(item.maxMarks || 5);
+                const currentGrade = grades[idx] !== undefined ? grades[idx] : (item.isCorrect ? maxM : 0);
                 const isItemSaved = Boolean(savedGrades[idx]);
 
                 return (
                   <div
                     key={idx}
-                    style={{
-                      backgroundColor: '#FFFFFF',
-                      borderRadius: '16px',
-                      padding: '1.5rem',
-                      border: '1px solid #E2E8F0',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '1rem',
-                    }}
+                    className="tp-audit-card"
+                    style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}
                   >
-                    {/* Top Row: Q Number, Type Badge, Correct/Incorrect status, Marks */}
+                    {/* Top Row */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0F172A' }}>
-                          {idx + 1}
+                        <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--tp-text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                          Q{idx + 1}
                         </span>
-
-                        <span
-                          style={{
-                            padding: '3px 9px',
-                            borderRadius: '12px',
-                            backgroundColor: '#F1F5F9',
-                            color: '#475569',
-                            fontSize: '0.71875rem',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {item.type}
-                        </span>
-
-                        <span
-                          style={{
-                            padding: '3px 10px',
-                            borderRadius: '12px',
-                            backgroundColor: item.isCorrect ? '#ECFDF5' : '#FEF2F2',
-                            color: item.isCorrect ? '#059669' : '#DC2626',
-                            fontSize: '0.71875rem',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {item.isCorrect ? '✓ Correct' : '⊗ Incorrect'}
+                        <span className="tp-pill-badge is-neutral">{item.type}</span>
+                        <span className={`tp-pill-badge ${item.isCorrect ? 'is-clean' : 'is-danger'}`}>
+                          {item.isCorrect ? <Check size={12} /> : <X size={12} />}
+                          {item.isCorrect ? 'Correct' : 'Incorrect'}
                         </span>
                       </div>
 
-                      <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#334155' }}>
-                        {item.marks}
+                      <div style={{ fontSize: '0.84375rem', fontWeight: 700, color: 'var(--tp-text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+                        {currentGrade} / {maxM} marks
                       </div>
                     </div>
 
                     {/* Question Prompt */}
-                    <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.45 }}>
-                      {item.question}
+                    <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--tp-text-primary)', lineHeight: 1.5 }}>
+                      <MathText text={item.question} />
                     </div>
 
                     {/* Options (For MCQ / Multi-select) */}
                     {item.options && item.options.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                         {item.options.map((opt, oIdx) => {
                           const isSelectedByStudent =
                             item.studentSelected === opt.letter ||
                             (typeof item.studentSelected === 'string' && item.studentSelected.includes(opt.letter));
 
-                          let borderStyle = '1px solid #E2E8F0';
-                          let bgStyle = '#FFFFFF';
-
-                          if (opt.isCorrect) {
-                            borderStyle = '1.5px solid #10B981';
-                            bgStyle = '#F0FDF4';
-                          } else if (isSelectedByStudent && !opt.isCorrect) {
-                            borderStyle = '1.5px solid #F87171';
-                            bgStyle = '#FEF2F2';
-                          }
+                          const stateClass = opt.isCorrect
+                            ? 'is-correct'
+                            : isSelectedByStudent && !opt.isCorrect
+                            ? 'is-wrong'
+                            : '';
 
                           return (
-                            <div
-                              key={oIdx}
-                              style={{
-                                padding: '0.65rem 1rem',
-                                borderRadius: '10px',
-                                border: borderStyle,
-                                backgroundColor: bgStyle,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                fontSize: '0.84375rem',
-                              }}
-                            >
+                            <div key={oIdx} className={`tp-audit-opt ${stateClass}`}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <span style={{ fontWeight: 700, color: '#64748B', width: '18px' }}>
+                                <span style={{ fontWeight: 700, color: 'var(--tp-text-muted)', width: '18px' }}>
                                   {opt.letter}
                                 </span>
-                                <span style={{ color: '#1E293B' }}>{opt.text}</span>
+                                <span>
+                                  <MathText text={opt.text} />
+                                </span>
                               </div>
 
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                                 {isSelectedByStudent && !opt.isCorrect && (
-                                  <span style={{ color: '#DC2626', fontWeight: 700, fontSize: '0.75rem' }}>
-                                    Selected ✕
+                                  <span style={{ color: '#EF4444', fontWeight: 700, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                    Selected <X size={13} />
                                   </span>
                                 )}
                                 {opt.isCorrect && (
-                                  <span style={{ color: '#059669', fontWeight: 700, fontSize: '0.9rem' }}>
-                                    ✓
+                                  <span style={{ color: '#10B981', fontWeight: 700, display: 'inline-flex' }}>
+                                    <Check size={15} />
                                   </span>
                                 )}
                               </div>
@@ -386,23 +369,23 @@ export default function TeacherSubmissionReportModal({
 
                     {/* Written Response Answer */}
                     {(!item.options || item.options.length === 0) && (
-                      <div style={{ backgroundColor: '#F8FAFC', borderRadius: '10px', padding: '0.85rem 1rem', border: '1px solid #E2E8F0' }}>
-                        <div style={{ fontSize: '0.71875rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-                          Candidate's Written Response:
+                      <div className="tp-audit-subbox">
+                        <div style={{ fontSize: '0.71875rem', color: 'var(--tp-text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                          Candidate&apos;s Written Response
                         </div>
-                        <div style={{ fontSize: '0.84375rem', color: '#0F172A', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
+                        <div style={{ fontSize: '0.84375rem', color: 'var(--tp-text-primary)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
                           {item.studentAnswer || item.studentSelected || 'No answer submitted.'}
                         </div>
 
                         {item.studentImage && (
                           <div style={{ marginTop: '10px' }}>
-                            <div style={{ fontSize: '0.71875rem', color: '#64748B', fontWeight: 700, marginBottom: '4px' }}>
-                              Attached Handwritten Solution Sheet:
+                            <div style={{ fontSize: '0.71875rem', color: 'var(--tp-text-muted)', fontWeight: 700, marginBottom: '4px' }}>
+                              Attached Handwritten Solution Sheet
                             </div>
                             <img
                               src={item.studentImage}
                               alt="Handwritten solution"
-                              style={{ maxWidth: '100%', maxHeight: '220px', borderRadius: '8px', border: '1px solid #CBD5E1', objectFit: 'contain' }}
+                              style={{ maxWidth: '100%', maxHeight: '220px', borderRadius: '8px', border: '1px solid var(--tp-border)', objectFit: 'contain', backgroundColor: '#FFFFFF' }}
                             />
                           </div>
                         )}
@@ -411,108 +394,72 @@ export default function TeacherSubmissionReportModal({
 
                     {/* Explanation */}
                     {item.explanation && (
-                      <div style={{ backgroundColor: '#FFFBEB', borderRadius: '8px', padding: '0.75rem 1rem', border: '1px solid #FDE68A', fontSize: '0.78125rem', color: '#92400E' }}>
-                        <strong>💡 Explanation:</strong> {item.explanation}
+                      <div
+                        style={{
+                          backgroundColor: 'var(--tp-green-light)',
+                          borderRadius: '8px',
+                          padding: '0.7rem 0.95rem',
+                          border: '1px solid var(--tp-green-border)',
+                          fontSize: '0.8rem',
+                          color: 'var(--tp-text-primary)',
+                        }}
+                      >
+                        <strong style={{ color: 'var(--tp-green-text)' }}>Explanation: </strong>
+                        <MathText text={item.explanation} />
                       </div>
                     )}
 
                     {/* Teacher Grading Inputs */}
-                    <div
-                      style={{
-                        paddingTop: '0.85rem',
-                        borderTop: '1px solid #F1F5F9',
-                        display: 'grid',
-                        gridTemplateColumns: '140px minmax(0, 1fr) auto auto',
-                        gap: '10px',
-                        alignItems: 'center',
-                      }}
-                    >
-                      {/* Marks Input */}
+                    <div className="tp-audit-grade-row">
                       <div>
-                        <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-                          Your marks (AI: {item.isCorrect ? item.maxMarks : 0})
+                        <div style={{ fontSize: '0.6875rem', color: 'var(--tp-text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                          Marks (AI: {item.isCorrect ? maxM : 0})
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <input
                             type="number"
                             min="0"
-                            max={item.maxMarks || 10}
+                            max={maxM}
                             value={currentGrade}
-                            onChange={(e) => handleGradeChange(idx, e.target.value)}
-                            style={{
-                              width: '56px',
-                              padding: '5px 8px',
-                              borderRadius: '6px',
-                              border: '1px solid #CBD5E1',
-                              fontSize: '0.84375rem',
-                              fontWeight: 700,
-                              textAlign: 'center',
-                            }}
+                            onChange={(e) => handleGradeChange(idx, e.target.value, maxM)}
+                            className="teacher-input"
+                            style={{ width: '62px', padding: '5px 6px', fontWeight: 700, textAlign: 'center' }}
                           />
-                          <span style={{ color: '#64748B', fontSize: '0.8125rem' }}>/ {item.maxMarks || 5}</span>
+                          <span style={{ color: 'var(--tp-text-muted)', fontSize: '0.8125rem' }}>/ {maxM}</span>
                         </div>
                       </div>
 
-                      {/* Feedback Input */}
                       <div>
-                        <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
+                        <div style={{ fontSize: '0.6875rem', color: 'var(--tp-text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
                           Feedback to student (optional)
                         </div>
                         <input
                           type="text"
-                          placeholder="e.g. Good reasoning, but cite the formula."
+                          placeholder="e.g. Good reasoning, cite formula."
                           value={feedback[idx] || ''}
                           onChange={(e) => handleFeedbackChange(idx, e.target.value)}
-                          style={{
-                            width: '100%',
-                            padding: '6px 10px',
-                            borderRadius: '6px',
-                            border: '1px solid #CBD5E1',
-                            fontSize: '0.78125rem',
-                          }}
+                          className="teacher-input"
+                          style={{ fontSize: '0.78125rem', padding: '6px 10px' }}
                         />
                       </div>
 
-                      {/* Use AI Button */}
                       <button
                         type="button"
-                        onClick={() => handleAiAutoGrade(idx, item.maxMarks || 5)}
-                        style={{
-                          padding: '6px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid #E2E8F0',
-                          backgroundColor: '#FFFFFF',
-                          color: '#475569',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
+                        className="teacher-btn-secondary"
+                        onClick={() => handleAiAutoGrade(idx, maxM)}
+                        style={{ padding: '7px 10px', fontSize: '0.75rem' }}
                       >
-                        ✨ Use AI
+                        <Sparkles size={13} /> Use AI
                       </button>
 
-                      {/* Save Button */}
                       <button
                         type="button"
+                        className="teacher-btn-primary"
                         onClick={() => handleSaveGrade(idx)}
-                        style={{
-                          padding: '6px 14px',
-                          borderRadius: '6px',
-                          border: 'none',
-                          backgroundColor: isItemSaved ? '#10B981' : '#059669',
-                          color: '#FFFFFF',
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
+                        style={{ width: 'auto', padding: '7px 14px', fontSize: '0.75rem' }}
                       >
-                        {isItemSaved ? '✓ Saved' : '💾 Save'}
+                        {isItemSaved ? <Check size={13} /> : <Save size={13} />}
+                        <span>{isItemSaved ? 'Saved' : 'Save'}</span>
                       </button>
                     </div>
                   </div>
@@ -522,42 +469,27 @@ export default function TeacherSubmissionReportModal({
           </div>
 
           {/* Right Column: Proctoring Incident Timeline & Score Breakdown */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Student Reference Identity & Live Verification Comparison Card */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: '16px',
-                padding: '1.25rem',
-                border: '1px solid #E2E8F0',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-              }}
-            >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            {/* Student Identity Verification */}
+            <div className="tp-audit-card">
               <div
                 style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  color: '#64748B',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: 'var(--tp-text-muted)',
                   letterSpacing: '0.06em',
                   textTransform: 'uppercase',
                   marginBottom: '10px',
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
                   gap: '6px',
+                  flexWrap: 'wrap',
                 }}
               >
                 <span>STUDENT IDENTITY VERIFICATION</span>
-                <span
-                  style={{
-                    fontSize: '0.65rem',
-                    padding: '2px 7px',
-                    borderRadius: '10px',
-                    backgroundColor: referencePhoto ? '#ECFDF5' : '#F1F5F9',
-                    color: referencePhoto ? '#059669' : '#64748B',
-                    fontWeight: 700,
-                  }}
-                >
-                  {referencePhoto ? '✓ Reference Stored' : '● Auto-Calibrated'}
+                <span className={`tp-pill-badge ${referencePhoto ? 'is-clean' : 'is-neutral'}`}>
+                  {referencePhoto ? 'Reference Stored' : 'Auto-Calibrated'}
                 </span>
               </div>
 
@@ -566,7 +498,13 @@ export default function TeacherSubmissionReportModal({
                   <img
                     src={referencePhoto}
                     alt="Student Pre-Exam Reference"
-                    onClick={() => setSelectedEvidenceSnapshot({ image: referencePhoto, title: 'Student Pre-Exam Reference Photo', time: 'Pre-Exam Verification' })}
+                    onClick={() =>
+                      setSelectedEvidenceSnapshot({
+                        image: referencePhoto,
+                        title: 'Student Pre-Exam Reference Photo',
+                        time: 'Pre-Exam Verification',
+                      })
+                    }
                     style={{
                       width: '64px',
                       height: '64px',
@@ -574,293 +512,129 @@ export default function TeacherSubmissionReportModal({
                       objectFit: 'cover',
                       border: '2px solid #10B981',
                       cursor: 'pointer',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
                     }}
                     title="Click to view full reference photo"
                   />
                 ) : (
                   <div
+                    className="tp-audit-subbox"
                     style={{
                       width: '64px',
                       height: '64px',
-                      borderRadius: '10px',
-                      backgroundColor: '#F1F5F9',
-                      border: '1px dashed #CBD5E1',
+                      padding: 0,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '1.8rem',
+                      color: 'var(--tp-text-muted)',
+                      flexShrink: 0,
                     }}
                   >
-                    👤
+                    <User size={24} />
                   </div>
                 )}
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#0F172A' }}>
+                  <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--tp-text-primary)' }}>
                     {submission.studentName || 'Student'}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '1px' }}>
-                    Pre-Exam Reference Photo compared with live webcam feed throughout examination.
+                  <div style={{ fontSize: '0.75rem', color: 'var(--tp-text-muted)', marginTop: '2px' }}>
+                    Pre-exam photo compared against live webcam frames during examination.
                   </div>
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      marginTop: '6px',
-                      fontSize: '0.6875rem',
-                      fontWeight: 700,
-                      color: isClean ? '#059669' : '#D97706',
-                      backgroundColor: isClean ? '#ECFDF5' : '#FEF3C7',
-                      padding: '2px 8px',
-                      borderRadius: '4px',
-                    }}
-                  >
-                    <span>{isClean ? '✓ Identity Match: 98%' : '⚠️ Deviations Flagged'}</span>
+                  <div style={{ marginTop: '6px' }}>
+                    <span className={`tp-pill-badge ${isClean ? 'is-clean' : 'is-warn'}`}>
+                      {isClean ? <Check size={11} /> : <AlertTriangle size={11} />}
+                      {isClean ? 'Identity Match: 98%' : 'Deviations Flagged'}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* AI Proctoring Key Metrics Grid */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '8px',
-              }}
-            >
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  textAlign: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                }}
-              >
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: suspiciousCount > 0 ? '#DC2626' : '#059669' }}>
-                  {suspiciousCount}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+              {[
+                { label: 'Suspicious Events', val: suspiciousCount, bad: suspiciousCount > 0 },
+                { label: 'Moved Away', val: movedAwayCount, warn: movedAwayCount > 0 },
+                { label: 'Multiple Faces', val: multipleFacesCount, bad: multipleFacesCount > 0 },
+                { label: 'Tab Switches', val: tabSwitchesCount, bad: tabSwitchesCount > 0 },
+                { label: 'Fullscreen Exits', val: fullscreenExitsCount, bad: fullscreenExitsCount > 0 },
+                { label: 'Integrity Score', val: `${integrityScore}%`, bad: integrityScore < 80 },
+              ].map((m) => (
+                <div key={m.label} className="tp-audit-card" style={{ padding: '0.75rem', textAlign: 'center' }}>
+                  <div
+                    style={{
+                      fontSize: '1.2rem',
+                      fontWeight: 700,
+                      fontVariantNumeric: 'tabular-nums',
+                      color: m.bad ? '#EF4444' : m.warn ? '#F59E0B' : '#10B981',
+                    }}
+                  >
+                    {m.val}
+                  </div>
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--tp-text-muted)', fontWeight: 600, marginTop: '2px' }}>
+                    {m.label}
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600, marginTop: '2px' }}>
-                  Suspicious Events
-                </div>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  textAlign: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                }}
-              >
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: movedAwayCount > 0 ? '#D97706' : '#059669' }}>
-                  {movedAwayCount}
-                </div>
-                <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600, marginTop: '2px' }}>
-                  Moved Away
-                </div>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  textAlign: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                }}
-              >
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: multipleFacesCount > 0 ? '#DC2626' : '#059669' }}>
-                  {multipleFacesCount}
-                </div>
-                <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600, marginTop: '2px' }}>
-                  Multiple Faces
-                </div>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  textAlign: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                }}
-              >
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: tabSwitchesCount > 0 ? '#DC2626' : '#059669' }}>
-                  {tabSwitchesCount}
-                </div>
-                <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600, marginTop: '2px' }}>
-                  Tab Switches
-                </div>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  textAlign: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                }}
-              >
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: fullscreenExitsCount > 0 ? '#DC2626' : '#059669' }}>
-                  {fullscreenExitsCount}
-                </div>
-                <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600, marginTop: '2px' }}>
-                  Fullscreen Exits
-                </div>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  textAlign: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                }}
-              >
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: integrityScore >= 80 ? '#059669' : '#DC2626' }}>
-                  {integrityScore}%
-                </div>
-                <div style={{ fontSize: '0.6875rem', color: '#64748B', fontWeight: 600, marginTop: '2px' }}>
-                  Integrity Score
-                </div>
-              </div>
+              ))}
             </div>
 
-            {/* Top Incident Summary Chips */}
+            {/* Incident Summary Chips */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {Object.keys(incidentCounts).length === 0 ? (
-                <span
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '20px',
-                    backgroundColor: '#ECFDF5',
-                    color: '#059669',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  ✓ 0 Violations Recorded
+                <span className="tp-pill-badge is-clean">
+                  <Check size={12} /> 0 Violations Recorded
                 </span>
               ) : (
                 Object.entries(incidentCounts).map(([title, count], cIdx) => (
-                  <span
-                    key={cIdx}
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      backgroundColor: '#FFFFFF',
-                      border: '1px solid #E2E8F0',
-                      color: '#0F172A',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                    }}
-                  >
+                  <span key={cIdx} className="tp-pill-badge is-neutral">
                     <span>{title}</span>
-                    <span style={{ color: '#D97706', fontWeight: 800 }}>&times;{count}</span>
+                    <span style={{ color: '#D97706', fontWeight: 700 }}>&times;{count}</span>
                   </span>
                 ))
               )}
             </div>
 
             {/* Incident Chronological Timeline Card */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: '16px',
-                padding: '1.25rem',
-                border: '1px solid #E2E8F0',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-              }}
-            >
+            <div className="tp-audit-card">
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   marginBottom: '1rem',
+                  flexWrap: 'wrap',
+                  gap: '8px',
                 }}
               >
-                <div
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 800,
-                    color: '#64748B',
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <span>TIMELINE &amp; EVIDENCE IMAGES</span>
-                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '10px', backgroundColor: '#FEF3C7', color: '#D97706', fontWeight: 700 }}>
-                    ● Real-time Logs
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--tp-text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                    TIMELINE &amp; EVIDENCE
                   </span>
+                  <span className="tp-pill-badge is-warn">Real-time Logs</span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
                     type="button"
+                    className="teacher-btn-secondary"
                     onClick={handleSimulateNewAlert}
-                    style={{
-                      background: 'none',
-                      border: '1px solid #E2E8F0',
-                      borderRadius: '6px',
-                      padding: '2px 8px',
-                      color: '#0D7A5F',
-                      fontSize: '0.71875rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                    title="Simulate candidate movement or window blur"
+                    style={{ padding: '2px 8px', fontSize: '0.71875rem' }}
                   >
                     + Simulate Alert
                   </button>
                   {incidents.length > 0 ? (
                     <button
                       type="button"
-                      onClick={handleResetClean}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#94A3B8',
-                        fontSize: '0.6875rem',
-                        cursor: 'pointer',
-                      }}
-                      title="Clear timeline to view clean session state"
+                      onClick={() => setIncidents([])}
+                      style={{ background: 'none', border: 'none', color: 'var(--tp-text-muted)', fontSize: '0.71875rem', cursor: 'pointer' }}
                     >
                       Clear
                     </button>
                   ) : (
                     <button
                       type="button"
-                      onClick={handleReloadDefaultTimeline}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#0D7A5F',
-                        fontSize: '0.6875rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
+                      onClick={() => setIncidents(SAMPLE_PROCTORING_INCIDENTS)}
+                      style={{ background: 'none', border: 'none', color: 'var(--tp-green-text)', fontSize: '0.71875rem', fontWeight: 700, cursor: 'pointer' }}
                     >
                       Restore Timeline
                     </button>
@@ -869,111 +643,69 @@ export default function TeacherSubmissionReportModal({
               </div>
 
               {incidents.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '1.5rem 0', color: '#64748B', fontSize: '0.8125rem' }}>
-                  <div style={{ fontSize: '1.5rem', marginBottom: '4px' }}>🛡️</div>
-                  Session was completely clean. No proctoring alerts or window blur events were triggered.
+                <div style={{ textAlign: 'center', padding: '1.25rem 0', color: 'var(--tp-text-muted)', fontSize: '0.8125rem' }}>
+                  <ShieldCheck size={24} style={{ color: '#10B981', marginBottom: '6px' }} />
+                  <div>Session clean. No proctoring alerts triggered.</div>
                   <div style={{ marginTop: '10px' }}>
                     <button
                       type="button"
-                      onClick={handleReloadDefaultTimeline}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#475569',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
+                      className="teacher-btn-secondary"
+                      onClick={() => setIncidents(SAMPLE_PROCTORING_INCIDENTS)}
+                      style={{ padding: '4px 10px', fontSize: '0.75rem' }}
                     >
-                      ⚡ Load Real-time Proctoring Telemetry Demo
+                      <Zap size={12} /> Load Telemetry Demo
                     </button>
                   </div>
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '380px', overflowY: 'auto', paddingRight: '4px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '360px', overflowY: 'auto', paddingRight: '4px' }}>
                   {incidents.map((ev, eIdx) => (
                     <div
                       key={eIdx}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        justifyContent: 'space-between',
-                        gap: '10px',
-                        fontSize: '0.8125rem',
-                        lineHeight: 1.4,
-                        padding: '8px 10px',
-                        borderRadius: '8px',
-                        backgroundColor: '#F8FAFC',
-                        border: '1px solid #F1F5F9',
-                      }}
+                      className="tp-audit-subbox"
+                      style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', fontSize: '0.8125rem' }}
                     >
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0 }}>
-                        <span style={{ color: ev.severity === 'high' ? '#DC2626' : '#D97706', fontSize: '0.75rem', marginTop: '2px' }}>
-                          &#9654;
-                        </span>
+                        <Play size={11} style={{ color: ev.severity === 'high' ? '#EF4444' : '#F59E0B', marginTop: '4px', flexShrink: 0 }} />
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                          <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--tp-text-primary)' }}>
                             {ev.title || ev.event || ev.type || 'Incident Event'}
                           </span>
-                          <span style={{ fontSize: '0.71875rem', color: '#64748B' }}>
+                          <span style={{ fontSize: '0.71875rem', color: 'var(--tp-text-muted)' }}>
                             {ev.timestamp || ev.time || '12:00:00 PM'} {ev.elapsedDisplay ? `• ${ev.elapsedDisplay}` : ''}
                           </span>
                           {ev.detail && (
-                            <span style={{ fontSize: '0.6875rem', color: '#64748B', marginTop: '1px' }}>
+                            <span style={{ fontSize: '0.6875rem', color: 'var(--tp-text-muted)', marginTop: '2px' }}>
                               {ev.detail}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Clickable Evidence Snapshot Thumbnail */}
                       {ev.evidenceSnapshot ? (
-                        <div
-                          onClick={() => setSelectedEvidenceSnapshot({
-                            image: ev.evidenceSnapshot,
-                            title: ev.title || ev.event || 'Proctoring Incident',
-                            time: ev.timestamp || ev.time || 'Timestamp recorded',
-                            detail: ev.detail || '',
-                          })}
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            gap: '2px',
-                            cursor: 'pointer',
-                            flexShrink: 0,
-                          }}
-                          title="Click to view evidence photo at exact timestamp"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedEvidenceSnapshot({
+                              image: ev.evidenceSnapshot,
+                              title: ev.title || ev.event || 'Proctoring Incident',
+                              time: ev.timestamp || ev.time || 'Timestamp recorded',
+                              detail: ev.detail || '',
+                            })
+                          }
+                          style={{ background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', flexShrink: 0 }}
                         >
                           <img
                             src={ev.evidenceSnapshot}
                             alt="Incident Evidence"
-                            style={{
-                              width: '48px',
-                              height: '36px',
-                              borderRadius: '6px',
-                              objectFit: 'cover',
-                              border: '1.5px solid #DC2626',
-                            }}
+                            style={{ width: '48px', height: '36px', borderRadius: '6px', objectFit: 'cover', border: '1.5px solid #EF4444' }}
                           />
-                          <span style={{ fontSize: '0.625rem', color: '#2563EB', fontWeight: 600 }}>
-                            🔍 Evidence
+                          <span style={{ fontSize: '0.625rem', color: 'var(--tp-green-text)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            <Eye size={10} /> View
                           </span>
-                        </div>
+                        </button>
                       ) : (
-                        <span
-                          style={{
-                            fontSize: '0.65rem',
-                            fontWeight: 700,
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            backgroundColor: ev.severity === 'high' ? '#FEE2E2' : '#FEF3C7',
-                            color: ev.severity === 'high' ? '#991B1B' : '#92400E',
-                            flexShrink: 0,
-                          }}
-                        >
+                        <span className={`tp-pill-badge ${ev.severity === 'high' ? 'is-danger' : 'is-warn'}`}>
                           {ev.severity === 'high' ? 'High' : 'Medium'}
                         </span>
                       )}
@@ -984,35 +716,27 @@ export default function TeacherSubmissionReportModal({
             </div>
 
             {/* Score Breakdown Card */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: '16px',
-                padding: '1.25rem',
-                border: '1px solid #E2E8F0',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-              }}
-            >
-              <h4 style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#0F172A', margin: '0 0 1rem' }}>
+            <div className="tp-audit-card">
+              <h4 style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--tp-text-primary)', margin: '0 0 1rem' }}>
                 Score breakdown
               </h4>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontVariantNumeric: 'tabular-nums' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84375rem' }}>
-                  <span style={{ color: '#475569' }}>Objective (auto)</span>
-                  <span style={{ fontWeight: 700, color: '#0F172A' }}>{objectiveScore}</span>
+                  <span style={{ color: 'var(--tp-text-secondary)' }}>Objective (auto)</span>
+                  <span style={{ fontWeight: 700, color: 'var(--tp-text-primary)' }}>{objectiveScore}</span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84375rem' }}>
-                  <span style={{ color: '#475569' }}>Subjective (AI / you)</span>
-                  <span style={{ fontWeight: 700, color: '#0F172A' }}>{subjectiveScore}</span>
+                  <span style={{ color: 'var(--tp-text-secondary)' }}>Subjective (AI / you)</span>
+                  <span style={{ fontWeight: 700, color: 'var(--tp-text-primary)' }}>{subjectiveScore}</span>
                 </div>
 
-                <div style={{ height: '1px', backgroundColor: '#E2E8F0', margin: '6px 0' }} />
+                <div style={{ height: '1px', backgroundColor: 'var(--tp-border)', margin: '6px 0' }} />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.95rem' }}>
-                  <span style={{ fontWeight: 800, color: '#0F172A' }}>Total</span>
-                  <span style={{ fontWeight: 800, color: '#059669', fontSize: '1.1rem' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--tp-text-primary)' }}>Total</span>
+                  <span style={{ fontWeight: 700, color: '#10B981', fontSize: '1.1rem' }}>
                     {totalScore} / {totalMaxMarks}
                   </span>
                 </div>
@@ -1025,97 +749,50 @@ export default function TeacherSubmissionReportModal({
       {/* Evidence Snapshot Lightbox Modal */}
       {selectedEvidenceSnapshot && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 100000,
-            backgroundColor: 'rgba(15, 23, 42, 0.85)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-            animation: 'spFadeIn 0.2s ease',
-          }}
+          className="tp-audit-backdrop"
+          style={{ zIndex: 100000 }}
           onClick={() => setSelectedEvidenceSnapshot(null)}
         >
           <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '16px',
-              maxWidth: '560px',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)',
-              border: '1px solid #334155',
-            }}
+            className="tp-audit-card"
+            style={{ maxWidth: '560px', width: '100%', padding: 0, overflow: 'hidden' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div
-              style={{
-                padding: '1rem 1.25rem',
-                borderBottom: '1px solid #E2E8F0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                backgroundColor: '#F8FAFC',
-              }}
-            >
+            <div className="tp-audit-header">
               <div>
-                <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--tp-text-primary)', margin: 0 }}>
                   {selectedEvidenceSnapshot.title || 'Proctoring Evidence Snapshot'}
                 </h4>
-                <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--tp-text-muted)', marginTop: '2px' }}>
                   Recorded at: <strong>{selectedEvidenceSnapshot.time}</strong>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedEvidenceSnapshot(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  fontSize: '1.25rem',
-                  color: '#94A3B8',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                }}
+                style={{ background: 'none', border: 'none', color: 'var(--tp-text-muted)', cursor: 'pointer' }}
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
-            <div style={{ padding: '1rem', backgroundColor: '#0F172A', textAlign: 'center' }}>
+            <div style={{ padding: '1rem', backgroundColor: '#0A100E', textAlign: 'center' }}>
               <img
                 src={selectedEvidenceSnapshot.image}
                 alt="Proctoring Evidence"
-                style={{
-                  maxWidth: '100%',
-                  maxHeight: '380px',
-                  borderRadius: '8px',
-                  objectFit: 'contain',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                }}
+                style={{ maxWidth: '100%', maxHeight: '380px', borderRadius: '8px', objectFit: 'contain' }}
               />
             </div>
             {selectedEvidenceSnapshot.detail && (
-              <div style={{ padding: '0.75rem 1.25rem', fontSize: '0.8125rem', color: '#475569', backgroundColor: '#FFFFFF' }}>
+              <div style={{ padding: '0.75rem 1.25rem', fontSize: '0.8125rem', color: 'var(--tp-text-secondary)' }}>
                 <strong>Details:</strong> {selectedEvidenceSnapshot.detail}
               </div>
             )}
-            <div style={{ padding: '0.75rem 1.25rem', backgroundColor: '#F8FAFC', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid var(--tp-border)', display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 type="button"
+                className="teacher-btn-primary"
+                style={{ width: 'auto' }}
                 onClick={() => setSelectedEvidenceSnapshot(null)}
-                style={{
-                  padding: '6px 16px',
-                  borderRadius: '6px',
-                  backgroundColor: '#0D7A5F',
-                  color: '#FFFFFF',
-                  fontWeight: 700,
-                  fontSize: '0.8125rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                }}
               >
                 Close Viewer
               </button>

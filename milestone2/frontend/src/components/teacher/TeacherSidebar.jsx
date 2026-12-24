@@ -22,6 +22,7 @@ export default function TeacherSidebar({
   onToggleCollapse,
   mobileOpen = false,
   onCloseMobile,
+  theme = 'light',
 }) {
   const handlePick = (tab) => {
     onSelectTab(tab);
@@ -58,7 +59,11 @@ export default function TeacherSidebar({
               style={{ padding: 0, justifyContent: collapsed ? 'center' : 'flex-start' }}
               title="Cracko Home"
             >
-              <CrackoLogo size={30} showWordmark={!collapsed} />
+              <CrackoLogo
+                size={30}
+                variant={theme === 'dark' ? 'dark' : 'light'}
+                showWordmark={!collapsed}
+              />
             </Link>
 
             {onToggleCollapse && !collapsed && (

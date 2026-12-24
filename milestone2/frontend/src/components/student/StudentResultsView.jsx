@@ -1,13 +1,104 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { getStudentSubmissions, getStudentPracticeHistory, getAllSubmissions } from '../../utils/mockApi';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import {
+  Check,
+  X,
+  Minus,
+  RotateCcw,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  AlertCircle,
+} from 'lucide-react';
+import {
+  getStudentSubmissions,
+  getStudentPracticeHistory,
+  saveStudentPracticeHistory,
+  saveStudentSubmission,
+} from '../../utils/mockApi';
+import { computeTestSummary, formatResultTitle } from '../../utils/resultsMetrics';
+import MathText from './MathText';
+import PracticeTestRunnerModal from './PracticeTestRunnerModal';
 
-export default function StudentResultsView({ candidateUser, onNavigateTab }) {
-  const [filter, setFilter] = useState('all'); // 'all' | 'correct' | 'lost' | 'skipped'
-  const [testTypeFilter, setTestTypeFilter] = useState('all'); // 'all' | 'academic' | 'practice'
+function buildStatusMeta(status) {
+  if (status === 'correct') {
+    return { label: 'Correct', Icon: Check, className: 'is-correct' };
+  }
+  if (status === 'skipped') {
+    return { label: 'Skipped', Icon: Minus, className: 'is-skipped' };
+  }
+  return { label: 'Wrong', Icon: X, className: 'is-wrong' };
+}
+
+function reconstructQuestionsForRetry(test, onlyMissed = false) {
+  const sourceQuestions = Array.isArray(test.questions) && test.questions.length > 0 ? test.questions : [];
+  const reviewList = Array.isArray(test.review) ? test.review : [];
+
+  const assembled = reviewList.map((r, idx) => {
+    const matchedOrig = sourceQuestions[idx] || {};
+    const options =
+      Array.isArray(r.rawOptions) && r.rawOptions.length > 0
+        ? r.rawOptions
+        : Array.isArray(r.options) && r.options.length > 0
+        ? r.options.map((o) => o.text)
+        : matchedOrig.options;
+
+    let correctOption = typeof r.correctAnswer === 'number' ? r.correctAnswer : matchedOrig.correctOption;
+    if (correctOption === undefined && Array.isArray(r.options)) {
+      const idxFound = r.options.findIndex((o) => o.isCorrect);
+      if (idxFound >= 0) correctOption = idxFound;
+    }
+
+    let correctOptions = Array.isArray(r.correctOptions)
+      ? r.correctOptions
+      : Array.isArray(r.correctAnswer)
+      ? r.correctAnswer
+      : matchedOrig.correctOptions;
+    if (!correctOptions && Array.isArray(r.options)) {
+      correctOptions = r.options
+        .map((o, i) => (o.isCorrect ? i : -1))
+        .filter((i) => i >= 0);
+    }
+
+    return {
+      status: r.status,
+      qObj: {
+        id: matchedOrig.id || r.id || `retry_${test.id}_${idx + 1}`,
+        num: idx + 1,
+        type: matchedOrig.type || r.rawType || 'mcq',
+        marks: r.maxMarks || matchedOrig.marks || 5,
+        question: matchedOrig.question || r.question,
+        options,
+        correctOption: correctOption ?? 0,
+        correctOptions: correctOptions && correctOptions.length > 0 ? correctOptions : [0],
+        modelAnswer: r.modelAnswer || matchedOrig.modelAnswer || '',
+        explanation: r.explanation || matchedOrig.explanation || '',
+      },
+    };
+  });
+
+  if (onlyMissed) {
+    return assembled
+      .filter((item) => item.status === 'wrong' || item.status === 'skipped')
+      .map((item, i) => ({ ...item.qObj, num: i + 1 }));
+  }
+
+  return assembled.length > 0
+    ? assembled.map((item) => item.qObj)
+    : sourceQuestions;
+}
+
+export default function StudentResultsView({ candidateUser, onNavigateTab, onShowToast }) {
+  const [filter, setFilter] = useState('all'); // 'all' | 'wrong' | 'correct'
   const [openExplanations, setOpenExplanations] = useState({});
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [focusedQuestionId, setFocusedQuestionId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [manualError, setManualError] = useState('');
+  const [, setRefreshTrigger] = useState(0);
+  const [activeRetryConfig, setActiveRetryConfig] = useState(null);
 
-  // Sync when tests or submissions are updated anywhere
+  const questionRefs = useRef({});
+
+  // Sync when tests or submissions update anywhere
   useEffect(() => {
     const handleSync = () => setRefreshTrigger((prev) => prev + 1);
     window.addEventListener('examai_student_test_completed', handleSync);
@@ -24,822 +115,617 @@ export default function StudentResultsView({ candidateUser, onNavigateTab }) {
     };
   }, []);
 
-  // Fetch and normalize ALL completed tests across both Academic Exams and Practice Sessions
-  const allTests = useMemo(() => {
+  // Load and normalize all completed tests with graceful error handling
+  const { allTests, errorMsg } = (() => {
     const combined = [];
+    const seenIds = new Set();
 
-    // 1. Fetch formal academic exam submissions strictly for candidateUser
     try {
       let academicSubs = candidateUser ? getStudentSubmissions(candidateUser) : [];
       if (!academicSubs || academicSubs.length === 0) {
-        try {
-          const rawSession =
-            sessionStorage.getItem('examai_auth_student') ||
-            sessionStorage.getItem('examai_auth_user') ||
-            localStorage.getItem('examai_auth_student') ||
-            localStorage.getItem('examai_auth_user');
-          if (rawSession) {
-            const activeSess = JSON.parse(rawSession);
-            academicSubs = getStudentSubmissions(activeSess);
-          }
-        } catch (e) {}
+        const rawSession =
+          sessionStorage.getItem('examai_auth_student') ||
+          sessionStorage.getItem('examai_auth_user') ||
+          localStorage.getItem('examai_auth_student') ||
+          localStorage.getItem('examai_auth_user');
+        if (rawSession) {
+          const activeSess = JSON.parse(rawSession);
+          academicSubs = getStudentSubmissions(activeSess);
+        }
       }
 
-      if (!academicSubs || academicSubs.length === 0) {
-        const cName = candidateUser?.fullName || candidateUser?.name || 'Anupam Kumar';
-        academicSubs = getStudentSubmissions(cName);
-      }
-
-      if (Array.isArray(academicSubs) && academicSubs.length > 0) {
+      if (Array.isArray(academicSubs)) {
         academicSubs.forEach((sub, idx) => {
-          combined.push({
-            id: sub.id || `academic_${idx}`,
-            title: sub.testTitle || sub.title || 'Academic Examination',
-            subject: sub.subject || 'Computer Science',
-            topic: sub.topic || sub.testTitle || 'Exam',
-            type: sub.type || 'academic',
-            testCode: sub.testCode || '',
-            difficulty: sub.difficulty || 'Medium',
-            percentage: sub.percentage !== undefined ? Number(sub.percentage) : Math.round(((sub.score || 0) / (sub.totalMarks || 100)) * 100),
-            score: sub.score !== undefined ? sub.score : 0,
-            totalMarks: sub.totalMarks || 100,
-            correctCount: sub.correctCount || 0,
-            wrongCount: sub.wrongCount !== undefined ? sub.wrongCount : Math.max(0, (sub.totalQuestions || 0) - (sub.correctCount || 0)),
-            skippedCount: sub.skippedCount || 0,
-            totalQuestions: sub.totalQuestions || (sub.review ? sub.review.length : 0),
-            timeTakenDisplay: sub.timeTakenDisplay || '30 mins',
-            timestampDisplay: sub.timestampDisplay || (sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recently'),
-            questions: sub.questions || [],
-            review: sub.review || [],
-            proctoring: sub.proctoring || {},
-            submittedAt: sub.submittedAt || new Date().toISOString(),
-          });
-        });
-      }
-    } catch (e) {
-      console.warn('Could not read academic submissions:', e);
-    }
-
-    // 2. Fetch AI Practice session history strictly for candidateUser
-    try {
-      const parsedPractice = getStudentPracticeHistory(candidateUser);
-      if (Array.isArray(parsedPractice) && parsedPractice.length > 0) {
-        parsedPractice.forEach((p, idx) => {
-          // Check if already in combined
-          if (!combined.some((t) => t.id === p.id)) {
-            // Normalize review questions
-            const normalizedReview = (p.review || []).map((r, rIdx) => {
-              const isCorrect = Boolean(r.isCorrect);
-              const marksVal = r.marks ? r.marks : isCorrect ? '5 / 5' : '0 / 5';
-
-              let optionsList = undefined;
-              if (Array.isArray(r.options)) {
-                optionsList = r.options.map((opt, oIdx) => {
-                  const text = typeof opt === 'object' && opt ? opt.text || opt : String(opt);
-                  const isOptionCorrect =
-                    r.type === 'multi-select'
-                      ? Array.isArray(r.correctAnswer) && r.correctAnswer.includes(oIdx)
-                      : r.correctAnswer === oIdx;
-                  return {
-                    letter: String.fromCharCode(65 + oIdx),
-                    text,
-                    isCorrect: isOptionCorrect,
-                  };
-                });
-              }
-
-              let studentSelected = '';
-              if (typeof r.studentAnswer === 'number') {
-                studentSelected = String.fromCharCode(65 + r.studentAnswer);
-              } else if (Array.isArray(r.studentAnswer)) {
-                studentSelected = r.studentAnswer.map((i) => String.fromCharCode(65 + i)).join(', ');
-              } else if (typeof r.studentAnswer === 'string') {
-                studentSelected = r.studentAnswer;
-              }
-
-              return {
-                num: rIdx + 1,
-                type: r.type === 'multi-select' ? 'Multi-select' : r.type === 'short-answer' || r.type === 'long-answer' || r.type === 'descriptive' ? 'Written response' : 'Multiple choice',
-                status: isCorrect ? 'correct' : (r.studentAnswer === undefined || r.studentAnswer === '' || r.studentAnswer === null ? 'skipped' : 'wrong'),
-                marks: marksVal,
-                question: r.question,
-                options: optionsList,
-                studentSelected,
-                studentAnswer: typeof r.studentAnswer === 'string' ? r.studentAnswer : undefined,
-                studentImage: r.studentImage,
-                fileName: r.fileName,
-                explanation: r.explanation || 'Instant AI evaluation criteria applied.',
-              };
-            });
-
-            combined.push({
-              id: p.id || `practice_${idx}`,
-              title: p.title || `${p.topic || 'General'} practice`,
-              subject: p.subject || 'General Studies',
-              topic: p.topic || p.title || 'Practice Topic',
-              type: 'practice',
-              difficulty: p.difficulty || 'Medium',
-              percentage: p.percentage !== undefined ? Number(p.percentage) : Number(p.score) || 0,
-              score: p.correctCount || (p.score ? Math.round((p.score / 100) * (p.totalQuestions || 5)) : 0),
-              totalMarks: p.totalQuestions ? p.totalQuestions * 5 : 25,
-              correctCount: p.correctCount || 0,
-              wrongCount: Math.max(0, (p.totalQuestions || 0) - (p.correctCount || 0)),
-              skippedCount: 0,
-              totalQuestions: p.totalQuestions || p.questionsCount || 0,
-              timeTakenDisplay: p.timeTakenDisplay || '12 mins',
-              timestampDisplay: p.timestampDisplay || 'Recently',
-              questions: p.questions || [],
-              review: normalizedReview,
-              submittedAt: p.submittedAt || new Date().toISOString(),
-            });
+          const normalized = computeTestSummary(sub, idx, sub.type || 'academic');
+          if (!seenIds.has(normalized.id)) {
+            seenIds.add(normalized.id);
+            combined.push(normalized);
           }
         });
       }
-    } catch (e) {
-      console.warn('Could not read practice history:', e);
+
+      const practiceItems = getStudentPracticeHistory(candidateUser);
+      if (Array.isArray(practiceItems)) {
+        practiceItems.forEach((p, idx) => {
+          const normalized = computeTestSummary(p, idx, 'practice');
+          if (!seenIds.has(normalized.id)) {
+            seenIds.add(normalized.id);
+            combined.push(normalized);
+          }
+        });
+      }
+
+      combined.sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+      return { allTests: combined, errorMsg: '' };
+    } catch (err) {
+      return {
+        allTests: [],
+        errorMsg: err?.message || 'Unable to load your saved test results. Please retry.',
+      };
     }
-
-    combined.sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
-    return combined;
-  }, [candidateUser, refreshTrigger]);
-
-  // Selected test state (defaults to the first/most recent test)
-  const [selectedTestId, setSelectedTestId] = useState(allTests[0]?.id || null);
+  })();
 
   useEffect(() => {
-    if (!selectedTestId || !allTests.some((t) => t.id === selectedTestId)) {
-      setSelectedTestId(allTests[0]?.id || null);
-    }
-  }, [allTests, selectedTestId]);
+    const t = setTimeout(() => setIsLoading(false), 120);
+    return () => clearTimeout(t);
+  }, []);
 
-  // Auto-select latest test if current selected is no longer valid
+  const [selectedTestId, setSelectedTestId] = useState(null);
+
   const activeTest = useMemo(() => {
-    const found = allTests.find((t) => t.id === selectedTestId);
-    return found || allTests[0] || null;
+    return allTests.find((t) => t.id === selectedTestId) || allTests[0] || null;
   }, [allTests, selectedTestId]);
 
-  // Filtered test attempt tabs (All | Academic | Practice)
-  const displayedTestCards = useMemo(() => {
-    if (testTypeFilter === 'academic') return allTests.filter((t) => t.type === 'academic');
-    if (testTypeFilter === 'practice') return allTests.filter((t) => t.type === 'practice');
-    return allTests;
-  }, [allTests, testTypeFilter]);
+  const loadError = manualError || errorMsg;
 
-  // Toggle individual question explanation
-  const toggleExplanation = (qId) => {
-    setOpenExplanations((prev) => ({ ...prev, [qId]: !prev[qId] }));
-  };
+  // Counts for the selected test
+  const counts = useMemo(() => {
+    if (!activeTest) return { all: 0, wrong: 0, correct: 0, skipped: 0, retryable: 0 };
+    const list = activeTest.review || [];
+    const correct = list.filter((q) => q.status === 'correct').length;
+    const wrong = list.filter((q) => q.status === 'wrong').length;
+    const skipped = list.filter((q) => q.status === 'skipped').length;
+    return {
+      all: list.length,
+      wrong: wrong + skipped,
+      correct,
+      skipped,
+      retryable: wrong + skipped,
+    };
+  }, [activeTest]);
 
-  // Filtered question review list based on active pill
+  const effectiveFilter =
+    (filter === 'wrong' && counts.wrong === 0) || (filter === 'correct' && counts.correct === 0)
+      ? 'all'
+      : filter;
+
   const filteredQuestions = useMemo(() => {
     if (!activeTest) return [];
     const list = activeTest.review || [];
-    if (filter === 'correct') {
-      return list.filter((q) => q.status === 'correct');
-    }
-    if (filter === 'lost') {
-      return list.filter((q) => q.status === 'wrong' || q.status === 'skipped');
-    }
-    if (filter === 'skipped') {
-      return list.filter((q) => q.status === 'skipped');
-    }
+    if (effectiveFilter === 'correct') return list.filter((q) => q.status === 'correct');
+    if (effectiveFilter === 'wrong') return list.filter((q) => q.status === 'wrong' || q.status === 'skipped');
     return list;
-  }, [activeTest, filter]);
+  }, [activeTest, effectiveFilter]);
 
-  // Score split calculation
-  const { objectiveScore, writtenScore } = useMemo(() => {
-    let obj = 0;
-    let wri = 0;
-    if (!activeTest) return { objectiveScore: 0, writtenScore: 0 };
-    (activeTest.review || []).forEach((q) => {
-      if (q.status === 'correct') {
-        if (q.type === 'Written response') {
-          wri += 5;
-        } else {
-          obj += 5;
-        }
+  const isExplanationOpen = (q, qKey) => {
+    const scopedKey = `${activeTest?.id || 't'}::${qKey}`;
+    if (openExplanations[scopedKey] !== undefined) {
+      return Boolean(openExplanations[scopedKey]);
+    }
+    return q.status === 'wrong' || q.status === 'skipped';
+  };
+
+  const toggleExplanation = (q, qKey) => {
+    const scopedKey = `${activeTest?.id || 't'}::${qKey}`;
+    const current = isExplanationOpen(q, qKey);
+    setOpenExplanations((prev) => ({ ...prev, [scopedKey]: !current }));
+  };
+
+  const handleJumpToQuestion = (qKey) => {
+    if (effectiveFilter !== 'all') {
+      setFilter('all');
+    }
+    setFocusedQuestionId(qKey);
+    const scopedKey = `${activeTest?.id || 't'}::${qKey}`;
+    setOpenExplanations((prev) => ({ ...prev, [scopedKey]: true }));
+
+    setTimeout(() => {
+      const el = questionRefs.current[qKey];
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.focus({ preventScroll: true });
       }
+    }, 30);
+  };
+
+  const launchRetry = (onlyMissed) => {
+    if (!activeTest) return;
+    if (onlyMissed && counts.retryable === 0) return;
+
+    const retryQuestions = reconstructQuestionsForRetry(activeTest, onlyMissed);
+    if (!retryQuestions || retryQuestions.length === 0) {
+      if (onNavigateTab) onNavigateTab(activeTest.type === 'academic' ? 'tests' : 'practice');
+      return;
+    }
+
+    const baseTitle = formatResultTitle(activeTest.title, activeTest.topic);
+    setActiveRetryConfig({
+      subject: activeTest.subject || 'General',
+      topic: activeTest.topic || baseTitle,
+      customTitle: onlyMissed ? `${baseTitle} — retry missed` : baseTitle,
+      difficulty: activeTest.difficulty || 'Medium',
+      questionCounts: {
+        mcq: retryQuestions.length,
+        multiSelect: 0,
+        shortAnswer: 0,
+        longAnswer: 0,
+      },
+      isTimed: true,
+      durationMinutes: Math.max(5, Math.ceil(retryQuestions.length * 1.5)),
+      questions: retryQuestions,
     });
-    return { objectiveScore: obj, writtenScore: wri };
-  }, [activeTest]);
+  };
 
-  // SVG Circular Meter Calculation (radius = 36, circumference = 226)
-  const scorePercent = Math.min(100, Math.max(0, activeTest?.percentage || 0));
-  const radius = 36;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (scorePercent / 100) * circumference;
-  const isPassing = scorePercent >= 40;
+  const handleRetrySubmitted = (resultPayload) => {
+    try {
+      const existingHistory = getStudentPracticeHistory(candidateUser);
+      const entry = {
+        ...resultPayload,
+        type: 'practice',
+        studentId: candidateUser?.id || candidateUser?.email || '',
+        studentEmail: candidateUser?.email || '',
+        studentName: candidateUser?.fullName || candidateUser?.name || '',
+      };
+      saveStudentPracticeHistory(candidateUser, [entry, ...existingHistory]);
+      saveStudentSubmission({
+        ...entry,
+        testId: entry.id,
+        testTitle: entry.title,
+      });
+      window.dispatchEvent(new Event('examai_student_test_completed'));
+      window.dispatchEvent(new Event('examai_practice_history_updated'));
+      window.dispatchEvent(new Event('examai_submissions_updated'));
+      setSelectedTestId(entry.id);
+      if (onShowToast) onShowToast('Attempt saved to your results.');
+    } catch {
+      setManualError('Completed retry, but could not persist to local storage.');
+    } finally {
+      setActiveRetryConfig(null);
+      setRefreshTrigger((v) => v + 1);
+    }
+  };
 
-  // Render friendly empty state if the candidate has taken no exams or practice tests yet
-  if (allTests.length === 0) {
+  // Loading state
+  if (isLoading) {
     return (
-      <div>
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'var(--sp-brand)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '2px' }}>
-            EXAMINATION &amp; PRACTICE RESULTS ARCHIVE
+      <div className="res-page" aria-busy="true">
+        <h1 className="res-page-title">Your results</h1>
+        <div className="res-grid">
+          <div className="res-list-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="res-skeleton-line" style={{ width: '55%' }} />
+            <div className="res-skeleton-line" style={{ width: '90%' }} />
+            <div className="res-skeleton-line" style={{ width: '75%' }} />
           </div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--sp-text-primary)', margin: 0 }}>
-            All Completed Tests (0)
-          </h2>
-          <p style={{ fontSize: '0.78125rem', color: 'var(--sp-text-muted)', margin: '2px 0 0' }}>
-            Every exam and practice session you take is recorded here with live scorecards and question breakdowns.
-          </p>
-        </div>
-
-        <div className="sp-card" style={{ textAlign: 'center', padding: '3.5rem 1.5rem', borderRadius: '16px' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📊</div>
-          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--sp-text-primary)', margin: '0 0 6px' }}>
-            No test records found for {candidateUser?.fullName || candidateUser?.name || 'this account'}
-          </h3>
-          <p style={{ fontSize: '0.84375rem', color: 'var(--sp-text-muted)', maxWidth: '440px', margin: '0 auto 1.5rem' }}>
-            You haven't completed any institutional exams or AI practice tests yet. Start your first session to view full scorecards, proctoring integrity audits, and instant question explanations.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
-            <button
-              type="button"
-              className="sp-generate-btn"
-              onClick={() => onNavigateTab && onNavigateTab('practice')}
-              style={{ padding: '0.65rem 1.25rem', fontSize: '0.84375rem' }}
-            >
-              ✦ Start AI Practice Test
-            </button>
-            <button
-              type="button"
-              className="sp-btn-subtle"
-              onClick={() => onNavigateTab && onNavigateTab('tests')}
-              style={{ padding: '0.65rem 1.25rem', fontSize: '0.84375rem', border: '1px solid var(--sp-border)' }}
-            >
-              View Enrolled Tests
-            </button>
+          <div className="res-detail-surface" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="res-skeleton-line" style={{ width: '40%', height: '24px' }} />
+            <div className="res-skeleton-line" style={{ width: '30%', height: '32px' }} />
+            <div className="res-skeleton-line" style={{ width: '100%', height: '56px' }} />
           </div>
         </div>
       </div>
     );
   }
 
-  return (
-    <div>
-      {/* ======================================================== */}
-      {/* 0. ALL COMPLETED TESTS ARCHIVE SELECTOR (User Request)   */}
-      {/* ======================================================== */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '0.85rem' }}>
-          <div>
-            <div style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'var(--sp-brand)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '2px' }}>
-              EXAMINATION &amp; PRACTICE RESULTS ARCHIVE
-            </div>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--sp-text-primary)', margin: 0 }}>
-              All Completed Tests ({allTests.length})
-            </h2>
-            <p style={{ fontSize: '0.78125rem', color: 'var(--sp-text-muted)', margin: '2px 0 0' }}>
-              Every exam and practice session you take is recorded here with live scorecards and question breakdowns.
-            </p>
-          </div>
+  // Empty state
+  if (!allTests.length) {
+    return (
+      <div className="res-page">
+        <h1 className="res-page-title">Your results</h1>
 
-          {/* Test Type Filters: All | Academic Exams | Practice Tests */}
-          <div style={{ display: 'flex', gap: '6px', backgroundColor: 'var(--sp-surface-hover)', padding: '4px', borderRadius: '10px', border: '1px solid var(--sp-border)' }}>
+        {loadError && (
+          <div className="res-error-banner" role="alert">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircle size={16} /> {loadError}
+            </span>
             <button
               type="button"
-              className={`rv-filter-btn ${testTypeFilter === 'all' ? 'active' : ''}`}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-              onClick={() => setTestTypeFilter('all')}
+              className="res-btn-secondary"
+              onClick={() => setRefreshTrigger((v) => v + 1)}
             >
-              All Tests ({allTests.length})
-            </button>
-            <button
-              type="button"
-              className={`rv-filter-btn ${testTypeFilter === 'academic' ? 'active' : ''}`}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-              onClick={() => setTestTypeFilter('academic')}
-            >
-              Academic Exams ({allTests.filter((t) => t.type === 'academic').length})
-            </button>
-            <button
-              type="button"
-              className={`rv-filter-btn ${testTypeFilter === 'practice' ? 'active' : ''}`}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-              onClick={() => setTestTypeFilter('practice')}
-            >
-              AI Practice ({allTests.filter((t) => t.type === 'practice').length})
+              Retry
             </button>
           </div>
+        )}
+
+        <div className="res-state-box">
+          <p style={{ fontSize: '16px', color: 'var(--res-text)', margin: '0 0 18px' }}>
+            No tests yet. Take a practice test and your results will appear here.
+          </p>
+          <button
+            type="button"
+            className="res-btn-primary"
+            onClick={() => onNavigateTab && onNavigateTab('practice')}
+          >
+            Start practising
+          </button>
         </div>
+      </div>
+    );
+  }
 
-        {/* Horizontal Test Cards Carousel */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: '12px',
-          }}
-        >
-          {displayedTestCards.map((test) => {
-            const isSelected = test.id === activeTest.id;
-            const testPassing = test.percentage >= 40;
+  const wrongBtnCount = counts.retryable;
+  const activeIsHighScore = (activeTest?.percentage || 0) >= 60;
 
-            return (
-              <div
-                key={test.id}
-                onClick={() => setSelectedTestId(test.id)}
-                style={{
-                  padding: '1rem 1.15rem',
-                  borderRadius: '12px',
-                  border: isSelected ? '2px solid #0D7A5F' : '1px solid var(--sp-border)',
-                  backgroundColor: isSelected ? 'var(--sp-brand-light)' : 'var(--sp-surface)',
-                  cursor: 'pointer',
-                  transition: 'all 150ms ease',
-                  boxShadow: isSelected ? '0 4px 14px rgba(13, 122, 95, 0.16)' : 'var(--sp-shadow-card)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
-                {/* Header: Subject & Type Badge */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'var(--sp-brand)', textTransform: 'uppercase' }}>
-                    {test.subject || 'GENERAL'}
+  return (
+    <div className="res-page">
+      <h1 className="res-page-title">Your results</h1>
+
+      {loadError && (
+        <div className="res-error-banner" role="alert">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <AlertCircle size={16} /> {loadError}
+          </span>
+            <button
+              type="button"
+              className="res-btn-secondary"
+              onClick={() => {
+                setManualError('');
+                setRefreshTrigger((v) => v + 1);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+      <div className="res-grid">
+        {/* LEFT: Compact list of past tests */}
+        <aside className="res-list-panel" aria-label="Past tests">
+          <div className="res-list-header">
+            <span>Past tests</span>
+            <span className="res-list-count res-tabular">{allTests.length}</span>
+          </div>
+          <div className="res-list-scroll" role="listbox" aria-label="Select a test">
+            {allTests.map((test) => {
+              const isSelected = test.id === activeTest?.id;
+              const isPass = test.percentage >= 60;
+
+              return (
+                <button
+                  key={test.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`res-list-item ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setSelectedTestId(test.id);
+                    setFilter('all');
+                    setFocusedQuestionId(null);
+                  }}
+                >
+                  <span className="res-list-subject">{test.subject}</span>
+                  <span className="res-list-title">{test.title}</span>
+                  <div className="res-list-meta">
+                    <span className={`res-list-score res-tabular ${isPass ? 'is-pass' : 'is-low'}`}>
+                      {isPass ? <Check size={14} /> : <X size={14} />}
+                      {test.score}/{test.totalMarks} &middot; {test.percentage}%
+                    </span>
+                    <span className="res-tabular">{test.timeTakenDisplay}</span>
+                  </div>
+                  <div className="res-list-bar-track" aria-hidden="true">
+                    <div
+                      className={`res-list-bar-fill ${isPass ? 'is-pass' : 'is-low'}`}
+                      style={{ width: `${Math.min(100, Math.max(4, test.percentage))}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* RIGHT: Selected Test Details */}
+        {activeTest && (
+          <section className="res-detail-surface" aria-label="Selected test details">
+            {/* Top summary header */}
+            <div className="res-detail-top">
+              <div style={{ minWidth: 0, flex: '1 1 280px' }}>
+                <h2 className="res-detail-title">{activeTest.title}</h2>
+                <div className="res-detail-meta">
+                  <span className="res-subject-tag">{activeTest.subject}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <Clock size={14} />
+                    {activeTest.timeTakenDisplay}
                   </span>
-                  <span
-                    style={{
-                      fontSize: '0.6875rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '6px',
-                      backgroundColor: test.type === 'academic' ? '#E3F2EC' : '#F0FDF4',
-                      color: test.type === 'academic' ? '#0D7A5F' : '#0A614B',
-                    }}
-                  >
-                    {test.type === 'academic' ? 'PROCTORED EXAM' : 'AI PRACTICE'}
-                  </span>
+                  <span>Submitted {activeTest.timestampDisplay}</span>
                 </div>
 
-                {/* Test Title */}
-                <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--sp-text-primary)', lineHeight: 1.3 }}>
-                  {test.title}
-                </div>
-
-                {/* Score & Timing Footer */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '6px', borderTop: '1px solid var(--sp-border-light)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span
-                      style={{
-                        fontSize: '0.8125rem',
-                        fontWeight: 800,
-                        color: testPassing ? '#059669' : '#DC2626',
-                        backgroundColor: testPassing ? 'var(--sp-emerald-bg)' : 'var(--sp-rose-bg)',
-                        padding: '2px 8px',
-                        borderRadius: '6px',
-                      }}
-                    >
-                      {test.percentage}% {testPassing ? 'PASSED' : 'NEEDS WORK'}
+                <div className="res-score-block">
+                  <div className="res-score-readout">
+                    <span className="res-score-big res-tabular">
+                      {activeTest.score} of {activeTest.totalMarks} marks
+                    </span>
+                    <span className={`res-score-pct-pill res-tabular ${activeIsHighScore ? 'is-pass' : 'is-low'}`}>
+                      {activeIsHighScore ? <Check size={14} strokeWidth={2.5} /> : <X size={14} strokeWidth={2.5} />}
+                      {activeTest.percentage}%
                     </span>
                   </div>
 
-                  <span style={{ fontSize: '0.71875rem', color: 'var(--sp-text-muted)' }}>
-                    {test.timestampDisplay}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ======================================================== */}
-      {/* 1. HERO SCORECARD BANNER FOR SELECTED TEST               */}
-      {/* ======================================================== */}
-      <div className="rv-hero-card">
-        <div className="rv-hero-left">
-          {/* Circular Score Meter */}
-          <div className="rv-circle-meter-wrap">
-            <svg className="rv-circle-meter-svg" viewBox="0 0 90 90">
-              <circle
-                cx="45"
-                cy="45"
-                r={radius}
-                stroke="var(--sp-border)"
-                strokeWidth="7"
-                fill="none"
-              />
-              <circle
-                cx="45"
-                cy="45"
-                r={radius}
-                stroke={isPassing ? '#10B981' : '#0D7A5F'}
-                strokeWidth="7"
-                fill="none"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-              />
-            </svg>
-            <div className="rv-circle-meter-text">
-              <div className="rv-circle-meter-pct">{scorePercent}%</div>
-              <div className="rv-circle-meter-sub">{isPassing ? 'Passed' : 'Needs work'}</div>
-            </div>
-          </div>
-
-          {/* Title and Metadata */}
-          <div>
-            <div className="rv-tags-row">
-              <span className="rv-tag-subject">{activeTest.subject || 'COMPUTER SCIENCE'}</span>
-              <span className={activeTest.type === 'academic' ? 'rv-tag-subject' : 'rv-tag-practice'}>
-                {activeTest.type === 'academic' ? 'Academic Exam' : 'Practice Test'}
-              </span>
-              {activeTest.testCode && (
-                <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--sp-text-muted)', backgroundColor: 'var(--sp-surface-hover)', padding: '2px 6px', borderRadius: '4px' }}>
-                  Code: {activeTest.testCode}
-                </span>
-              )}
-            </div>
-
-            <h1 className="rv-hero-title">{activeTest.title}</h1>
-
-            <div className="rv-hero-meta">
-              <span>Submitted {activeTest.timestampDisplay}</span>
-              <span>&bull;</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-                {activeTest.timeTakenDisplay}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-              <span className="rv-hero-score-fraction">{activeTest.score}</span>
-              <span className="rv-hero-score-total">/ {activeTest.totalMarks || (activeTest.totalQuestions * 5)} Marks</span>
-            </div>
-
-            {activeTest.type === 'academic' && (
-              <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    padding: '3px 9px',
-                    borderRadius: '12px',
-                    backgroundColor: (activeTest.proctoring?.integrityScore ?? 100) >= 80 ? '#ECFDF5' : '#FEF3C7',
-                    color: (activeTest.proctoring?.integrityScore ?? 100) >= 80 ? '#059669' : '#D97706',
-                  }}
-                >
-                  🛡️ Proctoring: {activeTest.proctoring?.integrityStatus || 'Verified Integrity'}
-                </span>
-                {activeTest.proctoring?.totalIncidents > 0 && (
-                  <span style={{ fontSize: '0.72rem', color: 'var(--sp-text-muted)' }}>
-                    ({activeTest.proctoring.totalIncidents} events recorded for faculty audit)
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Stats Breakdown Box (Correct, Wrong, Skipped) */}
-        <div className="rv-stats-pill-box">
-          {/* Correct */}
-          <div className="rv-stat-col">
-            <div className="rv-stat-icon-wrap" style={{ backgroundColor: 'var(--sp-emerald-bg)', color: 'var(--sp-emerald-text)' }}>
-              ✓
-            </div>
-            <div className="rv-stat-num">{activeTest.correctCount}</div>
-            <div className="rv-stat-label">Correct</div>
-          </div>
-
-          {/* Wrong */}
-          <div className="rv-stat-col">
-            <div className="rv-stat-icon-wrap" style={{ backgroundColor: 'var(--sp-rose-bg)', color: 'var(--sp-rose-text)' }}>
-              ✕
-            </div>
-            <div className="rv-stat-num">{activeTest.wrongCount}</div>
-            <div className="rv-stat-label">Wrong</div>
-          </div>
-
-          {/* Skipped */}
-          <div className="rv-stat-col">
-            <div className="rv-stat-icon-wrap" style={{ backgroundColor: 'var(--sp-border)', color: 'var(--sp-text-muted)' }}>
-              ⊝
-            </div>
-            <div className="rv-stat-num">{activeTest.skippedCount || 0}</div>
-            <div className="rv-stat-label">Skipped</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ======================================================== */}
-      {/* 2. MAIN REVIEW GRID (Question Breakdown + Sidebar Cards) */}
-      {/* ======================================================== */}
-      <div className="rv-layout-grid">
-        {/* Left: Question Breakdown List */}
-        <div>
-          {/* Section Header with Filter Pills */}
-          <div className="rv-breakdown-header">
-            <h2 className="rv-breakdown-title">
-              Question breakdown ({filteredQuestions.length} of {activeTest.review?.length || 0})
-            </h2>
-
-            <div className="rv-filters-wrap">
-              <button
-                type="button"
-                className={`rv-filter-btn ${filter === 'all' ? 'active' : ''}`}
-                onClick={() => setFilter('all')}
-              >
-                All ({activeTest.review?.length || 0})
-              </button>
-              <button
-                type="button"
-                className={`rv-filter-btn ${filter === 'correct' ? 'active' : ''}`}
-                onClick={() => setFilter('correct')}
-              >
-                Correct ({activeTest.correctCount || 0})
-              </button>
-              <button
-                type="button"
-                className={`rv-filter-btn ${filter === 'lost' ? 'active' : ''}`}
-                onClick={() => setFilter('lost')}
-              >
-                Lost marks ({activeTest.wrongCount + (activeTest.skippedCount || 0)})
-              </button>
-              <button
-                type="button"
-                className={`rv-filter-btn ${filter === 'skipped' ? 'active' : ''}`}
-                onClick={() => setFilter('skipped')}
-              >
-                Skipped ({activeTest.skippedCount || 0})
-              </button>
-            </div>
-          </div>
-
-          {/* Question Cards List */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {filteredQuestions.length === 0 ? (
-              <div className="rv-question-card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--sp-text-muted)' }}>
-                No questions match the "{filter}" filter.
-              </div>
-            ) : (
-              filteredQuestions.map((q, idx) => {
-                const qKey = `q_${q.num || idx}`;
-                const isExplanationOpen = openExplanations[qKey];
-
-                return (
-                  <div key={qKey} className="rv-question-card">
-                    {/* Top Badges Row */}
-                    <div className="rv-q-header">
-                      <div className="rv-q-badges">
-                        <span className="rv-q-num">Q{q.num || idx + 1}</span>
-                        <span className="rv-q-type">{q.type || 'Multiple choice'}</span>
-
-                        {q.status === 'skipped' && (
-                          <span className="rv-q-status-skipped">
-                            <span>⊝</span> Not answered
-                          </span>
-                        )}
-
-                        {q.status === 'wrong' && (
-                          <span className="rv-q-status-wrong">
-                            <span>✕</span> Incorrect
-                          </span>
-                        )}
-
-                        {q.status === 'correct' && (
-                          <span className="rv-q-status-correct">
-                            <span>✓</span> Correct
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="rv-q-marks">{q.marks}</div>
-                    </div>
-
-                    {/* Question Text */}
-                    <div className="rv-q-text">{q.question}</div>
-
-                    {/* Attached Photo / Handwritten Sheet Preview if student captured/uploaded */}
-                    {q.studentImage && (
-                      <div
-                        style={{
-                          margin: '10px 0',
-                          padding: '10px 14px',
-                          backgroundColor: 'var(--sp-surface-hover)',
-                          borderRadius: '10px',
-                          border: '1px solid var(--sp-border)',
-                          display: 'inline-block',
-                        }}
-                      >
-                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#2563EB', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <span>📸 Attached Paper Sheet / Captured Photo</span>
-                          {q.fileName && <span style={{ color: 'var(--sp-text-muted)', fontWeight: 400 }}>({q.fileName})</span>}
-                        </div>
-                        <img
-                          src={q.studentImage}
-                          alt="Student submitted answer"
-                          style={{
-                            maxHeight: '180px',
-                            maxWidth: '100%',
-                            borderRadius: '8px',
-                            border: '1px solid #E2E8F0',
-                            display: 'block',
-                            objectFit: 'contain',
-                            backgroundColor: '#FFFFFF',
-                          }}
+                  {counts.all > 0 && (
+                    <div className="res-stacked-meter" aria-hidden="true">
+                      {counts.correct > 0 && (
+                        <div
+                          className="res-meter-seg is-correct"
+                          style={{ width: `${(counts.correct / counts.all) * 100}%` }}
                         />
-                      </div>
-                    )}
-
-                    {/* Student Written Response / Text if available */}
-                    {q.studentAnswer && (
-                      <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', backgroundColor: 'var(--sp-surface-hover)', border: '1px solid var(--sp-border-subtle)', marginBottom: '10px', fontSize: '0.8125rem', color: 'var(--sp-text-secondary)' }}>
-                        <strong style={{ color: 'var(--sp-text-primary)' }}>Your Response:</strong> {q.studentAnswer}
-                      </div>
-                    )}
-
-                    {/* Options List (for MCQ / Multi-select) */}
-                    {q.options && q.options.length > 0 && (
-                      <div className="rv-options-list">
-                        {q.options.map((opt) => (
-                          <div
-                            key={opt.letter}
-                            className={`rv-option-row ${opt.isCorrect ? 'correct-choice' : ''}`}
-                          >
-                            <div>
-                              <span className="rv-option-letter">{opt.letter}</span>
-                              <span>{opt.text}</span>
-                            </div>
-
-                            {opt.isCorrect && (
-                              <span className="rv-check-icon">✓</span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Model Answer for Written Questions */}
-                    {q.modelAnswer && (
-                      <div style={{ marginTop: '8px', padding: '0.6rem 0.85rem', borderRadius: '8px', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', fontSize: '0.78125rem', color: '#065F46' }}>
-                        <strong>Model Solution / Key Points:</strong> {q.modelAnswer}
-                      </div>
-                    )}
-
-                    {/* Collapsible Explanation Button */}
-                    <div style={{ marginTop: '10px' }}>
-                      <button
-                        type="button"
-                        className="rv-explanation-btn"
-                        onClick={() => toggleExplanation(qKey)}
-                      >
-                        <span style={{ fontSize: '0.95rem' }}>💡</span>
-                        <span>Explanation &amp; Insight</span>
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          style={{
-                            transform: isExplanationOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                            transition: 'transform 150ms ease',
-                            marginLeft: 2,
-                          }}
-                        >
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </button>
-
-                      {isExplanationOpen && (
-                        <div className="rv-explanation-content">
-                          {q.explanation}
-                        </div>
+                      )}
+                      {activeTest.wrongCount > 0 && (
+                        <div
+                          className="res-meter-seg is-wrong"
+                          style={{ width: `${(activeTest.wrongCount / counts.all) * 100}%` }}
+                        />
+                      )}
+                      {counts.skipped > 0 && (
+                        <div
+                          className="res-meter-seg is-skipped"
+                          style={{ width: `${(counts.skipped / counts.all) * 100}%` }}
+                        />
                       )}
                     </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+                  )}
+                </div>
+              </div>
 
-        {/* Right Sidebar: Retake CTA Card, Score Split Card, Quick Switcher */}
-        <div>
-          {/* Card 1: Practice Retake CTA */}
-          <div className="rv-cta-card">
-            <div className="rv-bot-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="11" width="18" height="10" rx="2" />
-                <circle cx="12" cy="5" r="2" />
-                <path d="M12 7v4" />
-                <line x1="8" y1="16" x2="8" y2="16" />
-                <line x1="16" y1="16" x2="16" y2="16" />
-              </svg>
-            </div>
-
-            <p className="rv-cta-desc">
-              Practice makes perfect. Retake this test with the exact same questions or try a fresh topic.
-            </p>
-
-            <button
-              type="button"
-              className="rv-retake-btn"
-              onClick={() => {
-                if (onNavigateTab) onNavigateTab(activeTest.type === 'academic' ? 'tests' : 'practice');
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <polyline points="1 4 1 10 7 10" />
-                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-              </svg>
-              <span>Retake this test</span>
-            </button>
-
-            <button
-              type="button"
-              className="rv-new-test-link"
-              onClick={() => {
-                if (onNavigateTab) onNavigateTab('practice');
-              }}
-            >
-              Start new practice test
-            </button>
-          </div>
-
-          {/* Card 2: Score Split Breakdown */}
-          <div className="rv-split-card">
-            <h3 className="rv-split-title">Score split</h3>
-
-            <div className="rv-split-row">
-              <span>Objective (MCQ / Multi)</span>
-              <span style={{ fontWeight: 600, color: 'var(--sp-text-primary)' }}>{objectiveScore} pts</span>
-            </div>
-
-            <div className="rv-split-row">
-              <span>Written &amp; Uploads</span>
-              <span style={{ fontWeight: 600, color: 'var(--sp-text-primary)' }}>{writtenScore} pts</span>
-            </div>
-
-            <div className="rv-split-divider" />
-
-            <div className="rv-split-row" style={{ paddingTop: '0.25rem' }}>
-              <span style={{ fontWeight: 700, color: 'var(--sp-text-primary)' }}>Total Achieved</span>
-              <span style={{ fontWeight: 700, color: 'var(--sp-brand)', fontSize: '1.05rem' }}>
-                {activeTest.score} / {activeTest.totalMarks || (activeTest.totalQuestions * 5)}
-              </span>
-            </div>
-          </div>
-
-          {/* Card 3: Switch Test Attempts */}
-          {allTests.length > 1 && (
-            <div className="rv-split-card" style={{ marginTop: '1.25rem' }}>
-              <h3 className="rv-split-title" style={{ marginBottom: '0.75rem' }}>
-                Other Test Sessions ({allTests.length - 1})
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {allTests
-                  .filter((t) => t.id !== activeTest.id)
-                  .map((t) => (
-                    <div
-                      key={t.id}
-                      onClick={() => setSelectedTestId(t.id)}
-                      style={{
-                        padding: '0.65rem 0.85rem',
-                        borderRadius: '8px',
-                        backgroundColor: 'var(--sp-surface-hover)',
-                        border: '1px solid var(--sp-border)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontSize: '0.78125rem',
-                        transition: 'all 120ms ease',
-                      }}
+              <div className="res-detail-actions">
+                {wrongBtnCount > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="res-btn-primary"
+                      onClick={() => launchRetry(true)}
                     >
-                      <div style={{ minWidth: 0, flex: 1, paddingRight: '8px' }}>
-                        <div style={{ fontWeight: 600, color: 'var(--sp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {t.title}
-                        </div>
-                        <div style={{ fontSize: '0.6875rem', color: 'var(--sp-text-muted)' }}>
-                          {t.timestampDisplay}
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          fontSize: '0.75rem',
-                          color: t.percentage >= 40 ? '#059669' : '#DC2626',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {t.percentage}%
+                      <RotateCcw size={16} />
+                      <span>
+                        Retry {wrongBtnCount} wrong {wrongBtnCount === 1 ? 'question' : 'questions'}
                       </span>
-                    </div>
-                  ))}
+                    </button>
+                    <button
+                      type="button"
+                      className="res-btn-secondary"
+                      onClick={() => launchRetry(false)}
+                    >
+                      Retake full test
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="res-btn-primary"
+                    onClick={() => launchRetry(false)}
+                  >
+                    <RotateCcw size={16} />
+                    <span>Retake full test</span>
+                  </button>
+                )}
               </div>
             </div>
-          )}
-        </div>
+
+            {/* Signature Element: Interactive Answer-Sheet Strip */}
+            {activeTest.review && activeTest.review.length > 0 && (
+              <div className="res-sheet-strip">
+                <div className="res-sheet-header">
+                  <h3 className="res-sheet-title">Answer sheet</h3>
+                  <div className="res-sheet-legend">
+                    {counts.correct > 0 && (
+                      <span className="res-legend-item is-correct res-tabular">
+                        <Check size={14} /> {counts.correct} Correct
+                      </span>
+                    )}
+                    {activeTest.wrongCount > 0 && (
+                      <span className="res-legend-item is-wrong res-tabular">
+                        <X size={14} /> {activeTest.wrongCount} Wrong
+                      </span>
+                    )}
+                    {counts.skipped > 0 && (
+                      <span className="res-legend-item is-skipped res-tabular">
+                        <Minus size={14} /> {counts.skipped} Skipped
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="res-bubbles-row" role="navigation" aria-label="Jump to question">
+                  {activeTest.review.map((q, idx) => {
+                    const qKey = q.id || `q_${q.num || idx}`;
+                    const meta = buildStatusMeta(q.status);
+                    const StatusIcon = meta.Icon;
+                    const isSelectedJump = focusedQuestionId === qKey;
+                    return (
+                      <button
+                        key={qKey}
+                        type="button"
+                        className={`res-bubble res-tabular ${meta.className} ${isSelectedJump ? 'is-active-jump' : ''}`}
+                        onClick={() => handleJumpToQuestion(qKey)}
+                        aria-label={`Question ${q.num || idx + 1}: ${meta.label}`}
+                        title={`Jump to Question ${q.num || idx + 1} (${meta.label})`}
+                      >
+                        <span>{q.num || idx + 1}</span>
+                        <StatusIcon size={13} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Question Breakdown Filters & List */}
+            <div className="res-breakdown-bar">
+              <h3 className="res-breakdown-heading">
+                Questions ({filteredQuestions.length})
+              </h3>
+
+              <div className="res-filters" role="group" aria-label="Filter questions">
+                <button
+                  type="button"
+                  className={`res-filter-tab ${effectiveFilter === 'all' ? 'is-active' : ''}`}
+                  onClick={() => setFilter('all')}
+                >
+                  All ({counts.all})
+                </button>
+                {counts.wrong > 0 && (
+                  <button
+                    type="button"
+                    className={`res-filter-tab ${effectiveFilter === 'wrong' ? 'is-active' : ''}`}
+                    onClick={() => setFilter('wrong')}
+                  >
+                    Wrong ({counts.wrong})
+                  </button>
+                )}
+                {counts.correct > 0 && (
+                  <button
+                    type="button"
+                    className={`res-filter-tab ${effectiveFilter === 'correct' ? 'is-active' : ''}`}
+                    onClick={() => setFilter('correct')}
+                  >
+                    Correct ({counts.correct})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="res-q-list">
+              {filteredQuestions.length === 0 ? (
+                <div style={{ padding: '32px 24px', textAlign: 'center', color: 'var(--res-muted)' }}>
+                  No questions recorded for this test yet.
+                </div>
+              ) : (
+                filteredQuestions.map((q, idx) => {
+                  const qKey = q.id || `q_${q.num || idx}`;
+                  const meta = buildStatusMeta(q.status);
+                  const StatusIcon = meta.Icon;
+                  const isOpen = isExplanationOpen(q, qKey);
+
+                  return (
+                    <article
+                      key={qKey}
+                      ref={(el) => {
+                        questionRefs.current[qKey] = el;
+                      }}
+                      tabIndex={-1}
+                      className={`res-q-row ${focusedQuestionId === qKey ? 'is-focused' : ''}`}
+                    >
+                      <div className="res-q-top">
+                        <div className="res-q-meta-left">
+                          <span className="res-q-index res-tabular">
+                            Question {q.num || idx + 1}
+                          </span>
+                          <span className={`res-status-badge ${meta.className}`}>
+                            <StatusIcon size={14} strokeWidth={2.5} aria-hidden="true" />
+                            <span>{meta.label}</span>
+                          </span>
+                          <span style={{ fontSize: '14px', color: 'var(--res-muted)' }}>
+                            {q.type}
+                          </span>
+                        </div>
+                        <span className="res-q-marks res-tabular">
+                          {q.marks} marks
+                        </span>
+                      </div>
+
+                      <div className="res-q-stem">
+                        <MathText text={q.question} />
+                      </div>
+
+                      {q.studentImage && (
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--res-muted)', marginBottom: '6px' }}>
+                            Attached answer sheet{q.fileName ? ` (${q.fileName})` : ''}
+                          </div>
+                          <img
+                            src={q.studentImage}
+                            alt={`Submitted sheet for question ${q.num || idx + 1}`}
+                            style={{
+                              maxHeight: '180px',
+                              maxWidth: '100%',
+                              borderRadius: '6px',
+                              border: '1px solid var(--res-border)',
+                              backgroundColor: '#FFFFFF',
+                              objectFit: 'contain',
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      {q.status === 'correct' ? (
+                        <div className="res-answers-single">
+                          <div className="res-answer-box is-correct">
+                            <div className="res-answer-label">
+                              <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                              <span>Your answer &middot; Correct</span>
+                            </div>
+                            <div className="res-answer-value">
+                              <MathText text={q.studentAnswerDisplay || q.correctAnswerText} />
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="res-answers-grid">
+                          <div className={`res-answer-box ${meta.className}`}>
+                            <div className="res-answer-label">
+                              <StatusIcon size={14} strokeWidth={2.5} aria-hidden="true" />
+                              <span>Your answer &middot; {meta.label}</span>
+                            </div>
+                            <div className="res-answer-value">
+                              <MathText text={q.studentAnswerDisplay || 'Not answered'} />
+                            </div>
+                          </div>
+
+                          <div className="res-answer-box is-correct">
+                            <div className="res-answer-label">
+                              <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                              <span>Correct answer</span>
+                            </div>
+                            <div className="res-answer-value">
+                              <MathText text={q.correctAnswerText} />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <button
+                          type="button"
+                          className="res-explain-toggle"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleExplanation(q, qKey)}
+                        >
+                          {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                          <span>Explanation</span>
+                        </button>
+
+                        {isOpen && (
+                          <div className="res-explain-body">
+                            <MathText text={q.explanation} />
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        )}
       </div>
+
+      {activeRetryConfig && (
+        <PracticeTestRunnerModal
+          practiceConfig={activeRetryConfig}
+          candidateUser={candidateUser}
+          onClose={() => setActiveRetryConfig(null)}
+          onSubmitResult={handleRetrySubmitted}
+        />
+      )}
     </div>
   );
 }

@@ -30,6 +30,7 @@ export function PortalHeaderBar({
   notifications = [],
   onSignOut,
   extraLeft = null,
+  hideBreadcrumbs = false,
 }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -79,15 +80,17 @@ export function PortalHeaderBar({
             </button>
           )}
 
-          <nav className="ck-breadcrumbs" aria-label="Breadcrumb">
-            <Link to="/" style={{ color: 'inherit', textDecoration: 'none', fontWeight: 500 }}>
-              Cracko
-            </Link>
-            <span className="ck-breadcrumbs-sep">/</span>
-            <span style={{ whiteSpace: 'nowrap' }}>{portalName}</span>
-            <span className="ck-breadcrumbs-sep">/</span>
-            <span className="ck-breadcrumbs-active">{sectionTitle}</span>
-          </nav>
+          {!hideBreadcrumbs && (
+            <nav className="ck-breadcrumbs" aria-label="Breadcrumb">
+              <Link to="/" style={{ color: 'inherit', textDecoration: 'none', fontWeight: 500 }}>
+                Cracko
+              </Link>
+              <span className="ck-breadcrumbs-sep">/</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{portalName}</span>
+              <span className="ck-breadcrumbs-sep">/</span>
+              <span className="ck-breadcrumbs-active">{sectionTitle}</span>
+            </nav>
+          )}
 
           {extraLeft}
         </div>
@@ -196,7 +199,7 @@ export function PortalHeaderBar({
                 gap: '9px',
                 padding: '3px 10px 3px 4px',
                 borderRadius: '9999px',
-                border: '1px solid rgba(13, 17, 16, 0.08)',
+                border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(13, 17, 16, 0.08)',
                 backgroundColor: theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.9)',
                 color: 'inherit',
                 cursor: 'pointer',
@@ -224,11 +227,11 @@ export function PortalHeaderBar({
                 <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
                   {activeUser?.name || 'Cracko User'}
                 </span>
-                <span style={{ fontSize: '0.68rem', color: '#64706D' }}>
+                <span style={{ fontSize: '0.68rem', color: theme === 'dark' ? '#9CB0A8' : '#64706D' }}>
                   {activeUser?.roleTitle || 'Member'}
                 </span>
               </span>
-              <ChevronDown size={13} style={{ color: '#64706D' }} />
+              <ChevronDown size={13} style={{ color: theme === 'dark' ? '#9CB0A8' : '#64706D' }} />
             </button>
 
             {profileOpen && (

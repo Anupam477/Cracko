@@ -1,4 +1,16 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  FileText,
+  Sparkles,
+  Trophy,
+  ShieldCheck,
+  ArrowRight,
+  Zap,
+  Clock,
+  CheckCircle2,
+  RotateCcw,
+} from 'lucide-react';
 import {
   getStoredTeacherTests,
   isStudentAssignedToTest,
@@ -20,6 +32,7 @@ export default function StudentDashboardView({ candidateUser, onNavigateTab }) {
 
   const [submissions, setSubmissions] = useState(() => getStudentSubmissions(candidateUser));
   const [practiceCount, setPracticeCount] = useState(() => getStudentPracticeHistory(candidateUser).length);
+  const prefersReduced = useReducedMotion();
 
   // Keep dashboard metrics strictly user-scoped and live
   useEffect(() => {
@@ -40,35 +53,43 @@ export default function StudentDashboardView({ candidateUser, onNavigateTab }) {
     };
   }, [candidateUser]);
 
+  const fadeUp = (delay = 0) =>
+    prefersReduced
+      ? {}
+      : {
+          initial: { opacity: 0, y: 12 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.42, delay, ease: [0.22, 1, 0.36, 1] },
+        };
+
   return (
     <div>
       {/* Welcome & Identity Hero */}
-      <div
-        className="sp-card"
-        style={{
-          background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(139, 92, 246, 0.04) 100%)',
-          borderColor: 'var(--sp-brand-border)',
-          marginBottom: '1.75rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+      <motion.div className="sp-card sp-dash-hero" {...fadeUp(0)}>
+        <div className="sp-dash-hero-row">
           <div>
-            <span
-              style={{
-                fontSize: '0.6875rem',
-                fontWeight: 700,
-                color: 'var(--sp-brand-primary)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-              }}
-            >
+            <span className="ck-app-eyebrow" style={{ marginBottom: '0.2rem' }}>
+              <span
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--sp-brand)',
+                }}
+              />
               Institutional Candidate Portal
             </span>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--sp-text-primary)', margin: '0.25rem 0' }}>
+            <h1 className="sp-dash-hero-title">
               Welcome back, {candidateUser?.fullName || candidateUser?.name || 'Candidate'}!
             </h1>
-            <p style={{ margin: 0, fontSize: '0.84375rem', color: 'var(--sp-text-muted)' }}>
-              {candidateUser?.college || 'Apex Institute of Technology'} &bull; {candidateUser?.department || 'Computer Science'} ({candidateUser?.identifier || 'CS-2026-092'})
+            <p className="sp-dash-hero-meta">
+              <span>
+                {candidateUser?.college || 'Apex Institute of Technology'} &bull;{' '}
+                {candidateUser?.department || 'Computer Science'}
+              </span>
+              <span className="sp-dash-id-pill">
+                {candidateUser?.identifier || 'CS-2026-092'}
+              </span>
             </p>
           </div>
 
@@ -77,82 +98,130 @@ export default function StudentDashboardView({ candidateUser, onNavigateTab }) {
               type="button"
               className="sp-generate-btn"
               onClick={() => onNavigateTab('practice')}
-              style={{ padding: '0.6rem 1.15rem', fontSize: '0.84375rem' }}
+              style={{ width: 'auto', padding: '0.68rem 1.25rem', fontSize: '0.85rem' }}
             >
-              <span>✦</span> Start AI Practice
+              <Sparkles size={15} />
+              Start AI Practice
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Metrics Row */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '1.25rem',
-          marginBottom: '1.75rem',
-        }}
-      >
-        <div className="sp-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--sp-text-muted)', fontWeight: 600 }}>ENROLLED TESTS</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--sp-brand-primary)', margin: '4px 0' }}>
+      <motion.div className="sp-dash-metrics-grid" {...fadeUp(0.06)}>
+        <div className="sp-card sp-dash-metric">
+          <div className="sp-dash-metric-top">
+            <div className="sp-dash-metric-label">ENROLLED TESTS</div>
+            <span className="sp-dash-metric-icon is-emerald">
+              <FileText size={15} />
+            </span>
+          </div>
+          <div className="sp-dash-metric-value" style={{ color: 'var(--sp-brand-primary)' }}>
             {assignedTests.length}
           </div>
-          <div style={{ fontSize: '0.71875rem', color: 'var(--sp-text-muted)' }}>Scheduled institutional exams</div>
+          <div className="sp-dash-metric-sub">Scheduled institutional exams</div>
         </div>
 
-        <div className="sp-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--sp-text-muted)', fontWeight: 600 }}>PRACTICE SESSIONS</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--sp-accent-teal)', margin: '4px 0' }}>
+        <div className="sp-card sp-dash-metric">
+          <div className="sp-dash-metric-top">
+            <div className="sp-dash-metric-label">PRACTICE SESSIONS</div>
+            <span className="sp-dash-metric-icon is-teal">
+              <Sparkles size={15} />
+            </span>
+          </div>
+          <div className="sp-dash-metric-value" style={{ color: 'var(--sp-accent-teal)' }}>
             {practiceCount}
           </div>
-          <div style={{ fontSize: '0.71875rem', color: 'var(--sp-text-muted)' }}>Self-paced AI quizzes taken</div>
+          <div className="sp-dash-metric-sub">Self-paced AI quizzes taken</div>
         </div>
 
         <div
-          className="sp-card"
-          style={{ padding: '1.25rem', cursor: 'pointer', transition: 'all 140ms ease' }}
+          className="sp-card sp-dash-metric"
+          style={{ cursor: 'pointer' }}
           onClick={() => onNavigateTab('results')}
           title="Click to view full results archive"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--sp-text-muted)', fontWeight: 600 }}>COMPLETED EXAMS</div>
-            <span style={{ fontSize: '0.75rem', color: 'var(--sp-brand-primary)', fontWeight: 700 }}>View Results &rarr;</span>
+          <div className="sp-dash-metric-top">
+            <div className="sp-dash-metric-label">COMPLETED EXAMS</div>
+            <span
+              style={{
+                fontSize: '0.73rem',
+                color: 'var(--sp-brand-primary)',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+              }}
+            >
+              View Results <ArrowRight size={12} />
+            </span>
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--sp-accent-amber)', margin: '4px 0' }}>
+          <div className="sp-dash-metric-value" style={{ color: 'var(--sp-accent-amber)' }}>
             {submissions.length + practiceCount}
           </div>
-          <div style={{ fontSize: '0.71875rem', color: 'var(--sp-text-muted)' }}>Graded exams &amp; practice records</div>
+          <div className="sp-dash-metric-sub" style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <Trophy size={12} style={{ color: 'var(--sp-accent-amber)', flexShrink: 0 }} />
+            <span>Graded exams &amp; practice records</span>
+          </div>
         </div>
 
-        <div className="sp-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--sp-text-muted)', fontWeight: 600 }}>PROCTOR STATUS</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--sp-accent-emerald)', margin: '6px 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#10B981' }} />
+        <div className="sp-card sp-dash-metric">
+          <div className="sp-dash-metric-top">
+            <div className="sp-dash-metric-label">PROCTOR STATUS</div>
+            <span className="sp-dash-metric-icon is-live">
+              <ShieldCheck size={15} />
+            </span>
+          </div>
+          <div
+            style={{
+              fontSize: '1.25rem',
+              fontWeight: 800,
+              color: 'var(--sp-accent-emerald)',
+              margin: '0.6rem 0 0.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '9px',
+            }}
+          >
+            <span className="sp-dash-live-dot" />
             Ready &amp; Verified
           </div>
-          <div style={{ fontSize: '0.71875rem', color: 'var(--sp-text-muted)' }}>Webcam &amp; audio telemetry pass</div>
+          <div className="sp-dash-metric-sub">Webcam &amp; audio telemetry pass</div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Two Column Section: Upcoming Tests & Proctor Readiness */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr', gap: '1.75rem' }}>
+      {/* Two Column Section: Upcoming Tests & Daily AI Practice */}
+      <motion.div className="sp-dash-two-col" {...fadeUp(0.12)}>
         {/* Left: Assigned Tests */}
         <div className="sp-card">
           <div className="sp-card-header">
-            <h3 className="sp-card-title">Enrolled Institutional Assessments</h3>
+            <div className="sp-card-title-wrap">
+              <span className="sp-sparkle-icon">
+                <FileText size={16} />
+              </span>
+              <h3 className="sp-card-title">Enrolled Institutional Assessments</h3>
+            </div>
             <button
               type="button"
               className="sp-btn-subtle"
               onClick={() => onNavigateTab('tests')}
             >
-              View all &rarr;
+              View all <ArrowRight size={13} />
             </button>
           </div>
 
           {assignedTests.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--sp-text-muted)' }}>
+            <div
+              style={{
+                textAlign: 'center',
+                padding: '2.25rem 1.25rem',
+                color: 'var(--sp-text-muted)',
+                borderRadius: '12px',
+                border: '1px dashed var(--sp-border)',
+                backgroundColor: 'var(--sp-surface-hover)',
+                fontSize: '0.86rem',
+              }}
+            >
               No institutional assessments currently assigned to your cohort.
             </div>
           ) : (
@@ -162,47 +231,77 @@ export default function StudentDashboardView({ candidateUser, onNavigateTab }) {
                   (s) => s.testId === test.id || (s.testCode && s.testCode.toUpperCase() === (test.code || '').toUpperCase())
                 );
                 const isReassigned = isTestReassignedForStudent(test, sub, candidateUser);
+                const diffClass =
+                  (test.difficulty || 'Medium').toLowerCase() === 'hard'
+                    ? 'sp-badge-hard'
+                    : (test.difficulty || 'Medium').toLowerCase() === 'easy'
+                      ? 'sp-badge-easy'
+                      : 'sp-badge-medium';
 
                 return (
-                  <div
-                    key={test.id}
-                    style={{
-                      padding: '1rem',
-                      borderRadius: '10px',
-                      border: '1px solid var(--sp-border)',
-                      backgroundColor: 'var(--sp-surface-hover)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="sp-badge sp-badge-medium">{test.difficulty || 'Medium'}</span>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--sp-brand-primary)' }}>
-                          {test.code}
-                        </span>
+                  <div key={test.id} className="sp-dash-test-row">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <span className={`sp-badge ${diffClass}`}>{test.difficulty || 'Medium'}</span>
+                        <span className="sp-dash-code-pill">{test.code}</span>
                         {isReassigned && (
                           <span
                             style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
                               fontSize: '0.6875rem',
                               fontWeight: 700,
-                              padding: '1px 6px',
-                              borderRadius: '4px',
-                              backgroundColor: '#FEF3C7',
-                              color: '#92400E',
+                              padding: '2px 7px',
+                              borderRadius: '6px',
+                              backgroundColor: 'var(--sp-amber-bg)',
+                              color: 'var(--sp-amber-text)',
                             }}
                           >
-                            🔄 Re-assigned
+                            <RotateCcw size={11} /> Re-assigned
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--sp-text-primary)', marginTop: '4px' }}>
+                      <div
+                        style={{
+                          fontSize: '0.96rem',
+                          fontWeight: 700,
+                          color: 'var(--sp-text-primary)',
+                          marginTop: '6px',
+                          letterSpacing: '-0.01em',
+                        }}
+                      >
                         {test.title}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--sp-text-muted)', marginTop: '2px' }}>
-                        {test.duration} mins &bull; {test.questions?.length || 0} questions
-                        {sub && !isReassigned && ` • Recorded Score: ${sub.score}/${sub.totalMarks}`}
+                      <div
+                        style={{
+                          fontSize: '0.76rem',
+                          color: 'var(--sp-text-muted)',
+                          marginTop: '4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Clock size={12} /> {test.duration} mins
+                        </span>
+                        <span>&bull;</span>
+                        <span>{test.questions?.length || 0} questions</span>
+                        {sub && !isReassigned && (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              color: 'var(--sp-emerald-text)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            &bull; <CheckCircle2 size={12} /> Recorded Score: {sub.score}/{sub.totalMarks}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -210,13 +309,16 @@ export default function StudentDashboardView({ candidateUser, onNavigateTab }) {
                       type="button"
                       className="sp-btn-subtle"
                       style={{
-                        backgroundColor: isReassigned ? '#D97706' : 'var(--sp-brand-primary)',
+                        backgroundColor: isReassigned ? '#D97706' : '#0D7A5F',
                         color: '#FFFFFF',
-                        borderColor: isReassigned ? '#D97706' : 'var(--sp-brand-primary)',
+                        borderColor: isReassigned ? '#D97706' : '#0D7A5F',
+                        fontWeight: 600,
+                        padding: '0.5rem 0.95rem',
                       }}
                       onClick={() => onNavigateTab('tests')}
                     >
-                      {isReassigned ? 'Re-test Ready →' : sub ? 'View Test →' : 'Enter Exam →'}
+                      {isReassigned ? 'Re-test Ready' : sub ? 'View Test' : 'Enter Exam'}
+                      <ArrowRight size={13} />
                     </button>
                   </div>
                 );
@@ -226,51 +328,55 @@ export default function StudentDashboardView({ candidateUser, onNavigateTab }) {
         </div>
 
         {/* Right: AI Practice Callout Card */}
-        <div
-          className="sp-card"
-          style={{
-            background: 'linear-gradient(135deg, var(--sp-brand-light) 0%, var(--sp-surface) 100%)',
-            borderColor: 'var(--sp-brand-border)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem' }}>
-            <span style={{ fontSize: '1.25rem' }}>⚡</span>
-            <h3 className="sp-card-title" style={{ fontSize: '1.0625rem' }}>
+        <div className="sp-card sp-dash-practice-card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.75rem' }}>
+            <span className="sp-sparkle-icon">
+              <Zap size={16} />
+            </span>
+            <h3 className="sp-card-title" style={{ fontSize: '1.08rem' }}>
               Daily AI Practice
             </h3>
           </div>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--sp-text-secondary)', lineHeight: 1.5, marginBottom: '1.25rem' }}>
+          <p
+            style={{
+              fontSize: '0.82rem',
+              color: 'var(--sp-text-secondary)',
+              lineHeight: 1.55,
+              marginBottom: '1.25rem',
+            }}
+          >
             Sharpen your knowledge with instantaneous practice tests powered by ChatGPT and Gemini. Zero records sent to instructors.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <button
               type="button"
-              className="sp-btn-subtle"
-              style={{ width: '100%', justifyContent: 'center' }}
+              className="sp-btn-subtle sp-dash-shortcut-btn"
               onClick={() => onNavigateTab('practice')}
             >
-              Practice Laws of Thermodynamics
+              <span>Practice Laws of Thermodynamics</span>
+              <ArrowRight size={13} style={{ color: 'var(--sp-text-subtle)', flexShrink: 0 }} />
             </button>
             <button
               type="button"
-              className="sp-btn-subtle"
-              style={{ width: '100%', justifyContent: 'center' }}
+              className="sp-btn-subtle sp-dash-shortcut-btn"
               onClick={() => onNavigateTab('practice')}
             >
-              Practice OOPS &amp; Data Structures
+              <span>Practice OOPS &amp; Data Structures</span>
+              <ArrowRight size={13} style={{ color: 'var(--sp-text-subtle)', flexShrink: 0 }} />
             </button>
             <button
               type="button"
               className="sp-generate-btn"
-              style={{ marginTop: '0.5rem', padding: '0.65rem' }}
+              style={{ marginTop: '0.55rem', padding: '0.68rem 1rem', fontSize: '0.86rem' }}
               onClick={() => onNavigateTab('practice')}
             >
-              Create Custom AI Test &rarr;
+              <span>Create Custom AI Test</span>
+              <ArrowRight size={14} />
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

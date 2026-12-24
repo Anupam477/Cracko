@@ -1,6 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import {
-  getStoredTeacherTests,
+  Plus,
+  Calendar,
+  Clock,
+  Users,
+  RefreshCw,
+  Edit3,
+  Share2,
+  Trash2,
+  FileText,
+  Check,
+  X,
+} from 'lucide-react';
+import {
   getTestsForTeacher,
   deleteTeacherTest,
   rescheduleTeacherTest,
@@ -36,9 +48,9 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
     const studentCount = test.assignedStudents?.length || 0;
     const confirmMsg = `Re-assign "${test.title}" to ${studentCount > 0 ? `${studentCount} enrolled candidates` : 'all eligible students'}?\n\nCandidates who already completed this exam will immediately be granted a fresh attempt to take it again (even without modifying questions).`;
     if (window.confirm(confirmMsg)) {
-      const updated = reassignTeacherTest(test.id);
+      reassignTeacherTest(test.id);
       setTests(getTestsForTeacher(currentTeacher));
-      setSaveSuccessMsg(`✓ Test "${test.title}" RE-ASSIGNED successfully! Candidates can now take this examination again.`);
+      setSaveSuccessMsg(`Test "${test.title}" re-assigned successfully. Candidates can take it again.`);
       setTimeout(() => setSaveSuccessMsg(null), 4000);
     }
   };
@@ -173,9 +185,9 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
   const handleSaveReschedule = (e) => {
     e.preventDefault();
     if (!reschedulingTest) return;
-    const updated = rescheduleTeacherTest(reschedulingTest.id, modalStart, modalEnd);
-    setTests(updated);
-    setSaveSuccessMsg(`✓ Schedule updated for "${reschedulingTest.title}". Repeated updates permitted by teacher.`);
+    rescheduleTeacherTest(reschedulingTest.id, modalStart, modalEnd);
+    setTests(getTestsForTeacher(currentTeacher));
+    setSaveSuccessMsg(`Schedule updated for "${reschedulingTest.title}".`);
     setTimeout(() => {
       setSaveSuccessMsg(null);
       setReschedulingTest(null);
@@ -184,6 +196,20 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {saveSuccessMsg && !reschedulingTest && (
+        <div className="tp-sub-toast">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+            <Check size={15} /> {saveSuccessMsg}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSaveSuccessMsg(null)}
+            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', display: 'inline-flex' }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
@@ -275,6 +301,7 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                 style={{
                   display: 'flex',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
                   gap: '6px',
                   fontSize: '0.74rem',
                   color: 'var(--tp-green-text)',
@@ -285,13 +312,14 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   marginBottom: '0.85rem',
                 }}
               >
-                <span>📅 Schedule:</span>
+                <Calendar size={13} />
+                <span>Schedule:</span>
                 <strong>
                   {test.scheduledStart
                     ? new Date(test.scheduledStart).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                     : 'Open Now'}
                 </strong>
-                <span>→</span>
+                <span>&rarr;</span>
                 <strong>
                   {test.scheduledEnd
                     ? new Date(test.scheduledEnd).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -301,7 +329,9 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
 
               {/* Specs */}
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--tp-text-secondary)', marginBottom: '1.25rem' }}>
-                <span>⏱ {test.duration}m</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Clock size={13} /> {test.duration}m
+                </span>
                 <span>&bull;</span>
                 <span>{test.questions?.length || 0} Questions</span>
                 <span>&bull;</span>
@@ -309,8 +339,8 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                 {test.assignmentVersion > 1 && (
                   <>
                     <span>&bull;</span>
-                    <span style={{ fontSize: '0.7rem', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#FEF3C7', color: '#92400E', fontWeight: 700 }}>
-                      🔄 Re-assigned (v{test.assignmentVersion})
+                    <span className="tp-pill-badge is-warn">
+                      <RefreshCw size={11} /> Re-assigned (v{test.assignmentVersion})
                     </span>
                   </>
                 )}
@@ -372,19 +402,15 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   style={{
                     padding: '0.35rem 0.65rem',
                     fontSize: '0.75rem',
-                    color: '#D97706',
-                    borderColor: '#FDE68A',
-                    backgroundColor: '#FFFBEB',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '4px',
-                    cursor: 'pointer',
                   }}
                   onClick={() => handleReassignClick(test)}
-                  title="Re-assign this test to candidates: allows students who already completed the test to take it again (even without changing questions)"
+                  title="Re-assign this test to candidates: allows students who already completed the test to take it again"
                 >
-                  <span>🔄 Re-assign</span>
+                  <RefreshCw size={12} /> <span>Re-assign</span>
                 </button>
 
                 {/* Direct Shortcut to Step 3: Assign Candidates */}
@@ -394,9 +420,9 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   style={{
                     padding: '0.35rem 0.65rem',
                     fontSize: '0.75rem',
-                    color: '#0D9488',
-                    borderColor: '#99F6E4',
-                    backgroundColor: '#F0FDFA',
+                    color: 'var(--tp-green-text)',
+                    borderColor: 'var(--tp-green-border)',
+                    backgroundColor: 'var(--tp-green-light)',
                     fontWeight: 600,
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -405,7 +431,7 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   onClick={() => onEditTest(test, 3)}
                   title="Open candidate roster to assign/re-assign students"
                 >
-                  <span>👥 Assign ({test.assignedStudents?.length || 0})</span>
+                  <Users size={12} /> <span>Assign ({test.assignedStudents?.length || 0})</span>
                 </button>
 
                 {/* Edit Basic Details */}
@@ -416,7 +442,7 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   onClick={() => onEditTest(test, 1)}
                   title="Edit test rules, subject, and time duration"
                 >
-                  Edit
+                  <Edit3 size={12} /> <span>Edit</span>
                 </button>
 
                 {/* Add Extra Questions button */}
@@ -426,9 +452,6 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   style={{
                     padding: '0.35rem 0.65rem',
                     fontSize: '0.76rem',
-                    color: '#2563EB',
-                    borderColor: '#93C5FD',
-                    backgroundColor: '#EFF6FF',
                     fontWeight: 600,
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -437,7 +460,7 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   onClick={() => onEditTest(test, 2)}
                   title="Open question authoring studio to add or generate extra questions"
                 >
-                  <span>+ Questions ({test.questions?.length || 0})</span>
+                  <Plus size={12} /> <span>Questions ({test.questions?.length || 0})</span>
                 </button>
 
                 {/* Quick Add Question Modal shortcut */}
@@ -445,16 +468,13 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   type="button"
                   className="teacher-btn-secondary"
                   style={{
-                    padding: '0.35rem 0.55rem',
+                    padding: '0.35rem 0.6rem',
                     fontSize: '0.74rem',
-                    color: '#7C3AED',
-                    borderColor: '#DDD6FE',
-                    backgroundColor: '#F5F3FF',
                   }}
                   onClick={() => handleOpenQuickAdd(test)}
                   title="Quickly append a question without leaving this page"
                 >
-                  + Quick Q
+                  <Plus size={12} /> <span>Quick Q</span>
                 </button>
 
                 <button
@@ -464,7 +484,7 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   onClick={() => handleOpenReschedule(test)}
                   title="Change test date and time window"
                 >
-                  🗓 Reschedule
+                  <Calendar size={12} /> <span>Reschedule</span>
                 </button>
 
                 <button
@@ -473,7 +493,7 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                   style={{ padding: '0.35rem 0.65rem', fontSize: '0.76rem' }}
                   onClick={() => handleCopyLink(test)}
                 >
-                  {copiedId === test.id ? '✓ Copied' : 'Share Link'}
+                  <Share2 size={12} /> <span>{copiedId === test.id ? 'Copied' : 'Share Link'}</span>
                 </button>
               </div>
 
@@ -482,11 +502,9 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
                 onClick={() => handleDelete(test.id)}
                 style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
                 title="Delete test"
+                aria-label="Delete test"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                </svg>
+                <Trash2 size={16} />
               </button>
             </div>
           </div>
@@ -502,20 +520,25 @@ export default function TeacherTestsList({ currentTeacher, onCreateNew, onEditTe
               backgroundColor: 'var(--tp-surface)',
             }}
           >
-            <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📝</div>
+            <div
+              className="tp-dash-metric-icon is-emerald"
+              style={{ width: '48px', height: '48px', borderRadius: '12px', margin: '0 auto 12px' }}
+            >
+              <FileText size={22} />
+            </div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 6px', color: 'var(--tp-text-primary)' }}>
               No Assessments Found
             </h3>
             <p style={{ fontSize: '0.875rem', color: 'var(--tp-text-muted)', margin: '0 0 1.5rem', maxWidth: '440px', marginLeft: 'auto', marginRight: 'auto' }}>
-              No tests have been created yet. Automatic test generation is turned off. Click below to create and publish your first assessment.
+              No tests have been created yet. Click below to create and publish your first assessment.
             </p>
             <button
               type="button"
               className="teacher-btn-primary"
               onClick={onCreateNew}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              <span>+</span> Create New Test
+              <Plus size={15} /> Create New Test
             </button>
           </div>
         )}

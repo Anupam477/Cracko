@@ -10,6 +10,7 @@ export default function PracticeResultModal({ result, onClose, onRetake }) {
     title,
     difficulty,
     score = 0,
+    percentage,
     correctCount = 0,
     totalQuestions = 0,
     timeTakenDisplay = '12 mins',
@@ -17,7 +18,8 @@ export default function PracticeResultModal({ result, onClose, onRetake }) {
     review = [],
   } = result;
 
-  const isPassing = score >= 50;
+  const displayPct = percentage !== undefined ? percentage : score;
+  const isPassing = displayPct >= 50;
 
   return (
     <div className="sp-modal-backdrop">
@@ -88,7 +90,7 @@ export default function PracticeResultModal({ result, onClose, onRetake }) {
                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
                 }}
               >
-                {score}%
+                {displayPct}%
               </div>
 
               <div>

@@ -5,12 +5,14 @@ import React from 'react';
  * Calm academic emerald-jade squircle mark with open-C arc and precision chevron.
  */
 export default function CrackoLogo({
+  variant,
   theme = 'dark',
   size = 30,
   showWordmark = true,
   className = '',
 }) {
-  const isLightText = theme === 'light';
+  const isLightText =
+    variant === 'dark' ? true : variant === 'light' ? false : theme === 'light';
   const wordColor = isLightText ? '#FFFFFF' : '#0D1110';
 
   return (

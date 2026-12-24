@@ -100,6 +100,7 @@ export default function App() {
         <Route path="/teacher/tests" element={<TeacherPortal initialView="tests" />} />
         <Route path="/teacher/dashboard" element={<TeacherPortal initialView="dashboard" />} />
         <Route path="/teacher/students" element={<TeacherPortal initialView="students" />} />
+        <Route path="/teacher/submissions" element={<TeacherPortal initialView="submissions" />} />
         <Route path="/teacher" element={<Navigate to="/teacher/create-test" replace />} />
         <Route path="/dashboard/teacher" element={<TeacherPortal initialView="create-test" />} />
 

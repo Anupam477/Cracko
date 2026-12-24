@@ -10,10 +10,9 @@ import TeacherDashboardView from '../components/teacher/TeacherDashboardView';
 import TeacherStudentsView from '../components/teacher/TeacherStudentsView';
 import TeacherSubmissionsView from '../components/teacher/TeacherSubmissionsView';
 import {
-  INITIAL_TEACHER_TESTS,
   saveOrUpdateTeacherTest,
-  getStoredTeacherTests,
-  getAllSubmissions,
+  getTestsForTeacher,
+  getSubmissionsForTeacher,
   getActiveSession,
 } from '../utils/mockApi';
 import '../styles/teacher.css';
@@ -24,8 +23,19 @@ import '../styles/teacher.css';
  */
 export default function TeacherPortal({ initialView = 'create-test' }) {
   const [currentTab, setCurrentTab] = useState(initialView);
+  const [trackedInitialView, setTrackedInitialView] = useState(initialView);
+  if (initialView && initialView !== trackedInitialView) {
+    setTrackedInitialView(initialView);
+    setCurrentTab(initialView);
+  }
   const [currentStep, setCurrentStep] = useState(1);
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('examai_teacher_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [toastMessage, setToastMessage] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -72,7 +82,8 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
   const teacherNotifications = React.useMemo(() => {
     const items = [];
     try {
-      const subs = getAllSubmissions();
+      const scopedTeacher = { id: session?.id || '', email: session?.email || '', name: teacherName, fullName: teacherName };
+      const subs = getSubmissionsForTeacher(scopedTeacher);
       subs.slice(0, 3).forEach((s) => {
         items.push({
           id: `tsub-${s.id}`,
@@ -81,7 +92,7 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
           time: 'New',
         });
       });
-      const published = getStoredTeacherTests().filter((t) => t.status === 'published');
+      const published = getTestsForTeacher(scopedTeacher).filter((t) => t.status === 'published');
       if (published.length > 0) {
         items.push({
           id: 'pub-count',
@@ -94,7 +105,7 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
       // ignore storage failure
     }
     return items;
-  }, []);
+  }, [session, teacherName]);
 
   // Clean blank test blueprint helper
   const createBlankTest = () => ({
@@ -126,7 +137,15 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
   const [formData, setFormData] = useState(createBlankTest);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    setTheme((prev) => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      try {
+        localStorage.setItem('examai_teacher_theme', next);
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
   };
 
   const showToast = (msg) => {
@@ -184,6 +203,7 @@ export default function TeacherPortal({ initialView = 'create-test' }) {
       {/* Left Sidebar */}
       <TeacherSidebar
         currentTab={currentTab}
+        theme={theme}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         mobileOpen={mobileDrawerOpen}

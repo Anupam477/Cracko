@@ -21,6 +21,8 @@ export default function StudentSidebar({
   onToggleCollapse,
   mobileOpen = false,
   onCloseMobile,
+  activeUser,
+  theme = 'light',
 }) {
   const handlePick = (tab) => {
     onSelectTab(tab);
@@ -57,7 +59,11 @@ export default function StudentSidebar({
               style={{ padding: 0, justifyContent: collapsed ? 'center' : 'flex-start' }}
               title="Cracko Home"
             >
-              <CrackoLogo size={30} showWordmark={!collapsed} />
+              <CrackoLogo
+                size={30}
+                variant={theme === 'dark' ? 'dark' : 'light'}
+                showWordmark={!collapsed}
+              />
             </Link>
 
             {onToggleCollapse && !collapsed && (
@@ -137,16 +143,22 @@ export default function StudentSidebar({
           </div>
         </div>
 
-        {/* Student Portal Bottom Callout Badge */}
-        <div className="student-portal-footer-card ck-sidebar-hide">
-          <div className="student-portal-badge" style={{ backgroundColor: '#0D7A5F' }}>
-            S
+        {/* Compact user badge aligned with header initials (replaces sidebar promo box) */}
+        {currentTab !== 'results' && (
+          <div className="student-portal-footer-card ck-sidebar-hide">
+            <div className="student-portal-badge" style={{ backgroundColor: '#2F6B52' }}>
+              {activeUser?.initials || 'ST'}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div className="student-portal-info-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {activeUser?.name || 'Student'}
+              </div>
+              <div className="student-portal-info-desc">
+                {activeUser?.identifier || 'Student account'}
+              </div>
+            </div>
           </div>
-          <div>
-            <div className="student-portal-info-title">Student portal</div>
-            <div className="student-portal-info-desc">Practice with AI-generated tests anytime.</div>
-          </div>
-        </div>
+        )}
       </aside>
     </>
   );

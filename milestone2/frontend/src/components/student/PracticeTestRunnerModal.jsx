@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import InteractiveExamRunner from './InteractiveExamRunner';
+import { formatResultTitle } from '../../utils/resultsMetrics';
 
 /**
  * Interactive AI Practice Test Runner
@@ -44,11 +45,56 @@ export default function PracticeTestRunnerModal({
 
     // Detect subject domains accurately
     const lowerTopic = `${cleanTopic} ${cleanSubject}`.toLowerCase();
+    const isPeriodic = lowerTopic.includes('periodic') || lowerTopic.includes('element') || lowerTopic.includes('atomic') || lowerTopic.includes('chem') || lowerTopic.includes('ionization') || lowerTopic.includes('electroneg');
     const isQuad = lowerTopic.includes('quad') || lowerTopic.includes('equation') || lowerTopic.includes('algebra') || lowerTopic.includes('math') || lowerTopic.includes('calculus') || lowerTopic.includes('trig');
     const isNewton = lowerTopic.includes('newton') || lowerTopic.includes('motion') || lowerTopic.includes('force') || lowerTopic.includes('mechanic') || lowerTopic.includes('kinematic') || lowerTopic.includes('gravit');
     const isBST = lowerTopic.includes('tree') || lowerTopic.includes('bst') || lowerTopic.includes('graph') || lowerTopic.includes('dsa') || lowerTopic.includes('data structure') || lowerTopic.includes('algorithm');
     const isThermo = lowerTopic.includes('thermo') || lowerTopic.includes('heat') || lowerTopic.includes('entropy') || (lowerTopic.includes('physic') && !isNewton);
     const isAIML = lowerTopic.includes('ai') || lowerTopic.includes('machine learning') || lowerTopic.includes('deep learning') || lowerTopic.includes('neural') || lowerTopic.includes('vision');
+
+    const periodicMcqBank = [
+      {
+        question: 'Which has the largest atomic radius: Na, Mg, Al or Cl?',
+        options: ['Na', 'Mg', 'Al', 'Cl'],
+        correctOption: 0,
+        explanation: 'Across Period 3 from left to right, nuclear charge increases while electrons enter the same shell, pulling valence electrons closer; Na has the largest radius.',
+      },
+      {
+        question: 'Which element has the highest electronegativity on the Pauling scale?',
+        options: ['F', 'Cl', 'O', 'N'],
+        correctOption: 0,
+        explanation: 'Fluorine (F) has the smallest atomic radius among reactive non-metals and strong effective nuclear pull on bonding electrons.',
+      },
+      {
+        question: 'Why is the first ionization energy of N greater than that of O?',
+        options: [
+          'N has a stable half-filled $2p^3$ subshell',
+          'O has fewer protons than N',
+          'N has a larger atomic radius than O',
+          'O has a completely filled $2p^6$ subshell',
+        ],
+        correctOption: 0,
+        explanation: 'Removing an electron from O relieves electron–electron pairing repulsion in a doubly occupied $2p$ orbital, whereas N has a half-filled $2p^3$ configuration.',
+      },
+      {
+        question: 'Which ion in the isoelectronic pair $\\text{Na}^+$ and $\\text{Mg}^{2+}$ has the smaller ionic radius?',
+        options: ['$\\text{Mg}^{2+}$', '$\\text{Na}^+$', 'Both are equal', 'Neither forms a stable ion'],
+        correctOption: 0,
+        explanation: 'Both ions have 10 electrons, but $\\text{Mg}^{2+}$ has 12 protons vs 11 in $\\text{Na}^+$, pulling the electron cloud tighter.',
+      },
+      {
+        question: 'Which alkali metal reacts most vigorously with water ($\\text{H}_2\\text{O}$) at room temperature?',
+        options: ['Cs', 'K', 'Na', 'Li'],
+        correctOption: 0,
+        explanation: 'Down Group 1, the outermost valence electron is farther from the nucleus and more easily lost, increasing reactivity toward Cs.',
+      },
+      {
+        question: 'Which halide has the most negative (exothermic) electron gain enthalpy?',
+        options: ['Cl', 'F', 'Br', 'I'],
+        correctOption: 0,
+        explanation: 'Cl accepts an incoming electron into a roomier $3p$ shell with less inter-electronic repulsion than the compact $2p$ shell of F.',
+      },
+    ];
 
     // 1. Single-Select MCQ Banks
     const quadMcqBank = [
@@ -282,100 +328,58 @@ export default function PracticeTestRunnerModal({
       },
     ];
 
-    // Multi-perspective diverse templates for any custom or uncatalogued topic (NO REPEATS)
+    // Concise, concept-specific fallback templates (never vague filler stems)
     const genericTemplates = [
       {
-        q: (t, s) => `What foundational principle or governing law forms the core baseline of ${t}?`,
-        opts: (t, s) => [
-          `Conservation of state invariants and formal boundary conditions in ${t}`,
-          `Unconstrained empirical divergence without reproducible constraints`,
-          `Complete neglect of dimensional boundary conditions`,
-          `Asymptotic random distribution model`,
+        q: (t) => `In ${t}, which quantity directly controls the primary rate of change or response when external inputs vary?`,
+        opts: (t) => [
+          `The governing parameter defined in the core relation of ${t}`,
+          `An unrelated ambient constant independent of ${t}`,
+          'Always zero once initial conditions are specified',
+          'A random coefficient with no physical or mathematical units',
         ],
         ans: 0,
-        exp: (t, s) => `Under standard core tenets of ${t}, conservation principles and invariant boundary constraints dictate deterministic system stability.`,
+        exp: (t) => `Changes in ${t} depend directly on the governing parameter appearing in its defining equation.`,
       },
       {
-        q: (t, s) => `When evaluating the performance and operational efficiency of ${t}, which primary metric or diagnostic indicator is considered critical?`,
-        opts: (t, s) => [
-          `Throughput, latency, and resource scaling efficiency under peak load`,
-          `Uncalibrated raw execution count without variance tracking`,
-          `Arbitrary constant offset neglecting input dimensions`,
-          `Non-deterministic stochastic oscillation factor`,
+        q: (t) => `If a boundary assumption in ${t} is violated, what happens to the standard formula?`,
+        opts: () => [
+          'The standard formula breaks down and a boundary-corrected form is required',
+          'The numerical result always doubles identically',
+          'Units cancel out automatically without error',
+          'The answer becomes strictly independent of the domain',
         ],
         ans: 0,
-        exp: (t, s) => `Rigorous evaluation of ${t} relies on quantifiable performance metrics including throughput, latency bounds, and resource utilization.`,
+        exp: (t) => `Every relation in ${t} is valid only within its stated assumptions; violating them requires a corrected model.`,
       },
       {
-        q: (t, s) => `In practical implementations of ${t}, what constitutes the most common bottleneck or operational failure mode?`,
-        opts: (t, s) => [
-          `Resource saturation, boundary condition violations, and unhandled edge states`,
-          `Over-adherence to mathematical rigor causing computational stall`,
-          `Total absence of input parameters`,
-          `Linear clock frequency drift across standard CPU cycles`,
+        q: (t) => `Which step checks whether a calculated answer in ${t} is physically or mathematically valid?`,
+        opts: () => [
+          'Verify units, sign, and limiting behavior at an extreme test value',
+          'Round every intermediate step to the nearest integer',
+          'Discard all negative signs before finalizing',
+          'Assume all variables equal 1 simultaneously',
         ],
         ans: 0,
-        exp: (t, s) => `Edge-case boundary violations and resource saturation represent the primary failure points in real-world ${t} deployments.`,
+        exp: () => 'Dimensional analysis and limiting-case checks quickly expose algebraic or sign mistakes.',
       },
       {
-        q: (t, s) => `Which design pattern or methodological approach is best suited to optimize modularity and extensibility in ${t}?`,
-        opts: (t, s) => [
-          `Decoupled abstraction layers with well-defined interface contracts`,
-          `Monolithic tightly-coupled global state manipulation`,
-          `Hardcoding static constants across all functional modules`,
-          `Bypassing error-handling routines to minimize instruction counts`,
+        q: (t) => `In ${t}, two states are compared while holding secondary variables constant. What does isolating one variable allow?`,
+        opts: () => [
+          'Measuring the direct causal trend of that single variable',
+          'Eliminating the need for measurement units',
+          'Guaranteeing every trend is strictly linear',
+          'Ignoring conservation or balance conditions',
         ],
         ans: 0,
-        exp: (t, s) => `Decoupled architectures with explicit interface contracts ensure that ${t} systems remain scalable and testable.`,
-      },
-      {
-        q: (t, s) => `Under high-stress or extreme boundary conditions, how does a robust ${t} system ensure data integrity and resilience?`,
-        opts: (t, s) => [
-          `Graceful degradation, automated fallback policies, and transactional rollback mechanisms`,
-          `Immediate unconditional process termination with zero telemetry`,
-          `Silent truncation of out-of-bound variables`,
-          `Unrestricted infinite retry loops without exponential backoff`,
-        ],
-        ans: 0,
-        exp: (t, s) => `Fault-tolerant implementations employ fallback isolation, checkpointing, and graceful degradation to maintain systemic integrity.`,
-      },
-      {
-        q: (t, s) => `What is the principal trade-off between theoretical models of ${t} and real-world physical or software implementations?`,
-        opts: (t, s) => [
-          `Theoretical models assume idealized noise-free conditions, whereas real deployments contend with latency, friction, and environmental variance`,
-          `Real implementations have zero latency whereas theoretical models require infinite time`,
-          `Theoretical models cannot be formulated with mathematical equations`,
-          `There is no measurable difference between theory and empirical practice in ${t}`,
-        ],
-        ans: 0,
-        exp: (t, s) => `Empirical systems must account for environmental noise, imperfect sensors, and physical latency that ideal models omit.`,
-      },
-      {
-        q: (t, s) => `Which standard verification or validation protocol is recommended before deploying changes to a ${t} architecture?`,
-        opts: (t, s) => [
-          `Comprehensive automated test suites, regression benchmarks, and formal property verification`,
-          `Manual ad-hoc testing on production workloads without backups`,
-          `Skipping unit tests whenever runtime syntax passes compilation`,
-          `Relying exclusively on post-incident user bug reports`,
-        ],
-        ans: 0,
-        exp: (t, s) => `Automated test suites and property-based verification provide quantifiable confidence prior to production release.`,
-      },
-      {
-        q: (t, s) => `How has modern tooling and computational automation transformed traditional workflows in ${t}?`,
-        opts: (t, s) => [
-          `Enabled automated continuous synthesis, real-time telemetry, and algorithmic optimization`,
-          `Eliminated the need for human domain expertise and architectural review`,
-          `Replaced deterministic algorithms with completely arbitrary guesses`,
-          `Forced all computations to be executed on single-threaded legacy hardware`,
-        ],
-        ans: 0,
-        exp: (t, s) => `Modern automation and telemetry facilitate rapid iterative optimization and proactive anomaly detection in ${t}.`,
+        exp: () => 'Controlling secondary variables isolates the direct relationship between the chosen input and output.',
       },
     ];
 
     // Select active MCQ bank
-    const activeMcqBank = isQuad
+    const activeMcqBank = isPeriodic
+      ? periodicMcqBank
+      : isQuad
       ? quadMcqBank
       : isNewton
       ? newtonMcqBank
@@ -393,7 +397,7 @@ export default function PracticeTestRunnerModal({
         const item = activeMcqBank[i % activeMcqBank.length];
         const isRepeatedCycle = i >= activeMcqBank.length;
         qData = {
-          question: isRepeatedCycle ? `${item.question} (Variation #${Math.floor(i / activeMcqBank.length) + 1})` : item.question,
+          question: isRepeatedCycle ? `${item.question} (Set ${Math.floor(i / activeMcqBank.length) + 1})` : item.question,
           options: item.options,
           correctOption: item.correctOption,
           explanation: item.explanation,
@@ -403,7 +407,7 @@ export default function PracticeTestRunnerModal({
         const isRepeatedCycle = i >= genericTemplates.length;
         qData = {
           question: isRepeatedCycle
-            ? `${tmpl.q(cleanTopic, cleanSubject)} (Variation #${Math.floor(i / genericTemplates.length) + 1})`
+            ? `${tmpl.q(cleanTopic, cleanSubject)} (Set ${Math.floor(i / genericTemplates.length) + 1})`
             : tmpl.q(cleanTopic, cleanSubject),
           options: typeof tmpl.opts === 'function' ? tmpl.opts(cleanTopic, cleanSubject) : tmpl.opts,
           correctOption: tmpl.ans,
@@ -415,13 +419,33 @@ export default function PracticeTestRunnerModal({
         id: `mcq_${qId}`,
         num: qId++,
         type: 'mcq',
-        marks: 1,
+        marks: 5,
         question: qData.question,
         options: qData.options,
         correctOption: qData.correctOption,
         explanation: qData.explanation,
       });
     }
+
+    const periodicMultiBank = [
+      {
+        question: 'Select all quantities that generally increase across Period 3 from Na to Cl:',
+        options: [
+          'Effective nuclear charge ($Z_{\\text{eff}}$)',
+          'Electronegativity',
+          'Atomic radius',
+          'First ionization energy (overall trend)',
+        ],
+        correctOptions: [0, 1, 3],
+        explanation: 'Moving left to right increases $Z_{\\text{eff}}$, electronegativity, and ionization energy, whereas atomic radius decreases.',
+      },
+      {
+        question: 'Select all elements that belong to the halogens (Group 17):',
+        options: ['F', 'Cl', 'Ne', 'Br'],
+        correctOptions: [0, 1, 3],
+        explanation: 'F, Cl, and Br have $ns^2np^5$ valence shells in Group 17; Ne is a Group 18 noble gas.',
+      },
+    ];
 
     // 2. Generate Multi-Select Questions
     const quadMultiBank = [
@@ -539,7 +563,9 @@ export default function PracticeTestRunnerModal({
       },
     ];
 
-    const activeMultiBank = isQuad
+    const activeMultiBank = isPeriodic
+      ? periodicMultiBank
+      : isQuad
       ? quadMultiBank
       : isNewton
       ? newtonMultiBank
@@ -553,26 +579,26 @@ export default function PracticeTestRunnerModal({
 
     const genericMultiTemplates = [
       {
-        q: (t) => `Select all valid conditions, boundary invariants, and architectural axioms that govern ${t}:`,
-        opts: (t) => [
-          `Deterministically preserves state stability within defined operating tolerances`,
-          `Enforces rigorous verification of input invariants before executing state transitions`,
-          `Violates empirical physical conservation laws under standard operating loads`,
-          `Enables modular composition and predictable analytical outcomes`,
+        q: (t) => `Select all practices that guarantee accurate results when solving problems in ${t}:`,
+        opts: () => [
+          'Verify boundary constraints before applying formulas',
+          'Keep consistent SI or standard units across every term',
+          'Drop sign conventions during intermediate substitutions',
+          'Check limiting cases against expected physical or algebraic behavior',
         ],
         ans: [0, 1, 3],
-        exp: (t) => `Valid tenets of ${t} emphasize determinism, invariant verification, and modular composability.`,
+        exp: (t) => `Accurate work in ${t} checks boundary constraints, units, and limiting cases.`,
       },
       {
-        q: (t) => `Select all diagnostic criteria and performance metrics used to benchmark ${t} under load:`,
-        opts: (t) => [
-          `Quantifiable throughput under peak concurrent stress`,
-          `Predictable bounded latency distribution across standard deviations`,
-          `Unbounded memory leakage over sustained execution intervals`,
-          `Error recovery rate following transient edge-condition faults`,
+        q: (t) => `Select all statements that apply when an input variable in ${t} is held fixed:`,
+        opts: () => [
+          'The remaining dependent relationships simplify with one fewer degree of freedom',
+          'Boundary limits still apply to the remaining free variables',
+          'All units vanish automatically from the equation',
+          'Comparing two runs isolates the effect of the unfixed variable',
         ],
         ans: [0, 1, 3],
-        exp: (t) => `Benchmarking ${t} involves assessing throughput, tail latency, and automated fault recovery.`,
+        exp: () => 'Fixing one variable lowers degrees of freedom and isolates the effect of the variable under test.',
       },
     ];
 
@@ -602,7 +628,7 @@ export default function PracticeTestRunnerModal({
         id: `ms_${qId}`,
         num: qId++,
         type: 'multi-select',
-        marks: 2,
+        marks: 5,
         question: qData.question,
         options: qData.options,
         correctOptions: qData.correctOptions,
@@ -611,6 +637,10 @@ export default function PracticeTestRunnerModal({
     }
 
     // 3. Generate Short-Answer Questions (with live photo & file upload)
+    const periodicShortQuestions = [
+      'Arrange Na, Mg, Al and Cl in decreasing order of atomic radius and state why the trend changes across Period 3.',
+      'Explain why Be has a slightly higher first ionization energy than B using their electron configurations ($1s^2 2s^2$ vs $1s^2 2s^2 2p^1$).',
+    ];
     const quadShortQuestions = [
       'Solve the quadratic equation 2x² - 7x + 3 = 0 using the quadratic formula. State the discriminant D and evaluate both roots step-by-step. You can write your solution on paper and attach via "Live Capture Photo" or "Upload File", or type in the editor.',
       'Explain the geometric relationship between the discriminant b² - 4ac and the number of real x-intercepts of the parabola y = ax² + bx + c. Illustrate three cases (D > 0, D = 0, D < 0). You can sketch on paper or write below.',
@@ -634,7 +664,9 @@ export default function PracticeTestRunnerModal({
 
     for (let i = 0; i < finalShort; i++) {
       let qText;
-      if (isQuad) {
+      if (isPeriodic) {
+        qText = periodicShortQuestions[i % periodicShortQuestions.length];
+      } else if (isQuad) {
         qText = quadShortQuestions[i % quadShortQuestions.length];
       } else if (isNewton) {
         qText = newtonShortQuestions[i % newtonShortQuestions.length];
@@ -646,8 +678,8 @@ export default function PracticeTestRunnerModal({
         qText = thermoShortQuestions[i % thermoShortQuestions.length];
       } else {
         const shortPrompts = [
-          `Provide a concise analytical explanation of the fundamental governing principles of ${cleanTopic}. You can write formula derivations on paper and use "Live Capture Photo" or "Upload File", or type your response in the editor.`,
-          `Discuss the primary operational trade-offs and boundary condition constraints encountered when implementing ${cleanTopic} in production. Write on paper or type below.`,
+          `Write a 2–3 step worked example illustrating a core rule of ${cleanTopic} with units.`,
+          `Name one edge case where a standard rule in ${cleanTopic} breaks down and explain why.`,
         ];
         qText = shortPrompts[i % shortPrompts.length];
       }
@@ -656,10 +688,10 @@ export default function PracticeTestRunnerModal({
         id: `short_${qId}`,
         num: qId++,
         type: 'short-answer',
-        marks: 3,
+        marks: 5,
         question: qText,
-        modelAnswer: `Standard analytical solution for ${cleanTopic}: identify boundary values, establish governing relations, and verify dimensional consistency.`,
-        explanation: 'Evaluates conceptual precision, accurate terminology, and clarity of derivation.',
+        modelAnswer: `State the governing relation for ${cleanTopic}, substitute valid values, and check the boundary condition.`,
+        explanation: 'Awards full marks for concise accuracy, valid units, and clear reasoning.',
       });
     }
 
@@ -694,22 +726,41 @@ export default function PracticeTestRunnerModal({
     return list;
   });
 
+  const cleanDisplayTitle = formatResultTitle(practiceConfig.customTitle || topic || subject || 'Practice test', subject);
+
   const handleSubmit = (finalAnswers, timeSpentSec = 0) => {
     let correctCount = 0;
+    let wrongCount = 0;
+    let skippedCount = 0;
+    let marksEarned = 0;
+    let totalMarks = 0;
     const reviewList = [];
 
     questions.forEach((q) => {
+      const qMaxMarks = Number(q.marks) || 5;
+      totalMarks += qMaxMarks;
+
       let isCorrect = false;
       const studentAns = finalAnswers[q.id];
+      const isEmptyWritten =
+        typeof studentAns === 'object' && studentAns !== null
+          ? !(studentAns.text || '').trim() && !studentAns.image
+          : typeof studentAns === 'string'
+          ? !studentAns.trim()
+          : false;
+      const isSkipped =
+        studentAns === undefined ||
+        studentAns === null ||
+        (Array.isArray(studentAns) && studentAns.length === 0) ||
+        (q.type !== 'mcq' && q.type !== 'multi-select' && isEmptyWritten);
 
       if (q.type === 'mcq') {
         isCorrect = studentAns === q.correctOption;
       } else if (q.type === 'multi-select') {
         const selected = Array.isArray(studentAns) ? [...studentAns].sort().join(',') : '';
         const target = Array.isArray(q.correctOptions) ? [...q.correctOptions].sort().join(',') : '';
-        isCorrect = selected === target;
+        isCorrect = Boolean(selected) && selected === target;
       } else {
-        // Written response: evaluates text and/or attached image
         const studentText =
           typeof studentAns === 'object' && studentAns !== null
             ? studentAns.text || ''
@@ -722,7 +773,16 @@ export default function PracticeTestRunnerModal({
         isCorrect = studentText.trim().length > 15 || hasAttachedImage;
       }
 
-      if (isCorrect) correctCount++;
+      if (isCorrect) {
+        correctCount += 1;
+        marksEarned += qMaxMarks;
+      } else if (isSkipped) {
+        skippedCount += 1;
+      } else {
+        wrongCount += 1;
+      }
+
+      const awardedMarks = isCorrect ? qMaxMarks : 0;
 
       const studentText =
         typeof studentAns === 'object' && studentAns !== null ? studentAns.text : studentAns;
@@ -732,8 +792,13 @@ export default function PracticeTestRunnerModal({
         typeof studentAns === 'object' && studentAns !== null ? studentAns.fileName : null;
 
       reviewList.push({
+        id: q.id,
+        num: q.num,
         question: q.question,
         type: q.type,
+        maxMarks: qMaxMarks,
+        awardedMarks,
+        marks: `${awardedMarks} / ${qMaxMarks}`,
         options: q.options,
         studentAnswer: studentText,
         studentImage: studentImage,
@@ -745,28 +810,33 @@ export default function PracticeTestRunnerModal({
             ? q.correctOptions
             : q.modelAnswer,
         isCorrect,
+        status: isCorrect ? 'correct' : isSkipped ? 'skipped' : 'wrong',
         explanation: q.explanation,
       });
     });
 
-    const percentage = Math.round((correctCount / questions.length) * 100);
+    const percentage = totalMarks > 0 ? Math.round((marksEarned / totalMarks) * 100) : 0;
 
     const resultPayload = {
       id: `practice_${Date.now()}`,
-      title: `${(topic || subject || 'general').toLowerCase()} practice`,
+      title: cleanDisplayTitle,
       subject: subject || 'General',
-      topic: topic || 'Concept Review',
+      topic: formatResultTitle(topic || 'Concept review'),
       difficulty: difficulty || 'Medium',
       questionsCount: questions.length,
-      score: percentage,
+      score: marksEarned,
+      totalMarks,
+      percentage,
       correctCount,
+      wrongCount,
+      skippedCount,
       totalQuestions: questions.length,
-      timeTakenDisplay: isTimed ? `${Math.max(1, Math.round(timeSpentSec / 60))} mins` : 'Self-paced',
+      timeTakenDisplay: isTimed ? `${Math.max(1, Math.round(timeSpentSec / 60))} mins` : `${Math.max(1, Math.round((timeSpentSec || 60) / 60))} mins`,
       timestampDisplay: 'Just now',
       studentId: candidateUser?.id || candidateUser?.email || '',
       studentEmail: candidateUser?.email || '',
       studentName: candidateUser?.fullName || candidateUser?.name || '',
-      questions: questions, // Preserves exact questions for Retake / Retest sessions
+      questions: questions,
       review: reviewList,
     };
 
@@ -786,7 +856,7 @@ export default function PracticeTestRunnerModal({
 
   return (
     <InteractiveExamRunner
-      examTitle={`${(topic || subject || 'general').toLowerCase()} practice`}
+      examTitle={cleanDisplayTitle}
       durationMinutes={isTimed ? durationMinutes : 15}
       questions={questions}
       onClose={onClose}

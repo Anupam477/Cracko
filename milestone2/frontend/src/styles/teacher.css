@@ -481,7 +481,7 @@
   width: 100%;
   padding: 0.55rem 0.8rem;
   border-radius: 7px;
-  border: 1px solid #DCE2EA;
+  border: 1px solid var(--tp-border);
   background-color: var(--tp-surface);
   color: var(--tp-text-primary);
   font-size: 0.84375rem;
@@ -691,25 +691,10 @@
   gap: 6px;
 }
 
-/* Responsive adjustments */
+/* Responsive adjustments (mobile drawer keeps full nav labels via .ck-sidebar.is-mobile-open) */
 @media (max-width: 980px) {
   .teacher-create-grid {
     grid-template-columns: 1fr;
-  }
-  .teacher-sidebar {
-    width: 68px;
-    padding: 0.85rem 0.4rem;
-  }
-  .teacher-logo-text,
-  .teacher-nav-label,
-  .teacher-nav-link span,
-  .teacher-portal-card-desc,
-  .teacher-portal-card-title {
-    display: none;
-  }
-  .teacher-portal-card {
-    padding: 0.4rem;
-    justify-content: center;
   }
   .teacher-stepper-bar {
     grid-template-columns: repeat(2, 1fr);
@@ -826,6 +811,365 @@
   background-color: rgba(239, 68, 68, 0.1);
   color: #DC2626;
   font-weight: 700;
+}
+
+/* ==========================================================================
+   Teacher Dashboard Enhanced Visual Polish (In-Place Layout Preserved)
+   ========================================================================== */
+.tp-dash-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  background: linear-gradient(135deg, rgba(13, 122, 95, 0.085) 0%, rgba(16, 185, 129, 0.03) 55%, var(--tp-surface) 100%);
+  border-color: var(--tp-green-border);
+}
+
+[data-teacher-theme="dark"] .tp-dash-hero {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(13, 122, 95, 0.04) 55%, var(--tp-surface) 100%);
+}
+
+.tp-dash-hero::after {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.tp-dash-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.tp-dash-hero-title {
+  margin: 0.35rem 0 0.3rem;
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
+  font-weight: 400;
+  color: var(--tp-text-primary);
+  line-height: 1.12;
+}
+
+.tp-dash-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.15rem;
+}
+
+.tp-dash-metric {
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tp-dash-metric:hover {
+  transform: translateY(-2px);
+  border-color: var(--tp-green-border);
+  box-shadow: 0 10px 24px -10px rgba(13, 17, 16, 0.12);
+}
+
+[data-teacher-theme="dark"] .tp-dash-metric:hover {
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.5);
+}
+
+.tp-dash-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tp-dash-metric-label {
+  font-size: 0.72rem;
+  color: var(--tp-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.tp-dash-metric-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tp-dash-metric-icon.is-emerald {
+  background-color: var(--tp-green-light);
+  color: var(--tp-green-primary);
+}
+
+.tp-dash-metric-icon.is-teal {
+  background-color: rgba(13, 148, 136, 0.12);
+  color: #0D9488;
+}
+
+[data-teacher-theme="dark"] .tp-dash-metric-icon.is-teal {
+  color: #2DD4BF;
+}
+
+.tp-dash-metric-icon.is-trust {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+[data-teacher-theme="dark"] .tp-dash-metric-icon.is-trust {
+  color: #34D399;
+}
+
+.tp-dash-metric-icon.is-blue {
+  background-color: rgba(37, 99, 235, 0.11);
+  color: #2563EB;
+}
+
+[data-teacher-theme="dark"] .tp-dash-metric-icon.is-blue {
+  background-color: rgba(96, 165, 250, 0.14);
+  color: #60A5FA;
+}
+
+.tp-dash-metric-value {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.tp-dash-tr {
+  border-bottom: 1px solid var(--tp-border-light);
+  transition: background-color 140ms ease;
+}
+
+.tp-dash-tr:hover {
+  background-color: var(--tp-surface-hover);
+}
+
+.tp-dash-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.tp-dash-status-pill.is-published {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+[data-teacher-theme="dark"] .tp-dash-status-pill.is-published {
+  color: #34D399;
+}
+
+.tp-dash-status-pill.is-draft {
+  background-color: rgba(217, 119, 6, 0.14);
+  color: #D97706;
+}
+
+[data-teacher-theme="dark"] .tp-dash-status-pill.is-draft {
+  color: #FBBF24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-dash-metric:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Teacher Submissions, Audit Modal & Theme-Aware Badges
+   ========================================================================== */
+.tp-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tp-pill-badge.is-clean {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+[data-teacher-theme="dark"] .tp-pill-badge.is-clean {
+  color: #34D399;
+}
+
+.tp-pill-badge.is-warn {
+  background-color: rgba(217, 119, 6, 0.14);
+  color: #D97706;
+}
+
+[data-teacher-theme="dark"] .tp-pill-badge.is-warn {
+  color: #FBBF24;
+}
+
+.tp-pill-badge.is-danger {
+  background-color: rgba(220, 38, 38, 0.14);
+  color: #DC2626;
+}
+
+[data-teacher-theme="dark"] .tp-pill-badge.is-danger {
+  color: #F87171;
+}
+
+.tp-pill-badge.is-neutral {
+  background-color: var(--tp-surface-hover);
+  color: var(--tp-text-secondary);
+  border: 1px solid var(--tp-border);
+}
+
+.tp-avatar-emerald {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--tp-green-light);
+  color: var(--tp-green-text);
+  border: 1px solid var(--tp-green-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.tp-sub-toast {
+  padding: 0.78rem 1.2rem;
+  border-radius: 10px;
+  background-color: var(--tp-green-light);
+  border: 1px solid var(--tp-green-border);
+  color: var(--tp-green-text);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Teacher Submission Audit Modal */
+.tp-audit-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: rgba(10, 16, 14, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.15rem;
+}
+
+.tp-audit-modal {
+  width: 100%;
+  max-width: 1180px;
+  height: 92vh;
+  background-color: var(--tp-bg);
+  color: var(--tp-text-primary);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--tp-border);
+}
+
+.tp-audit-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--tp-border);
+  background-color: var(--tp-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tp-audit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+  gap: 1.4rem;
+  padding: 1.4rem 1.6rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+@media (max-width: 960px) {
+  .tp-audit-grid {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+}
+
+.tp-audit-card {
+  background-color: var(--tp-surface);
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--tp-border);
+}
+
+.tp-audit-subbox {
+  background-color: var(--tp-surface-hover);
+  border: 1px solid var(--tp-border);
+  border-radius: 10px;
+  padding: 0.75rem 0.95rem;
+}
+
+.tp-audit-opt {
+  padding: 0.65rem 0.95rem;
+  border-radius: 9px;
+  border: 1px solid var(--tp-border);
+  background-color: var(--tp-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84375rem;
+  color: var(--tp-text-primary);
+}
+
+.tp-audit-opt.is-correct {
+  border-color: rgba(16, 185, 129, 0.55);
+  background-color: rgba(16, 185, 129, 0.1);
+}
+
+.tp-audit-opt.is-wrong {
+  border-color: rgba(239, 68, 68, 0.55);
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+.tp-audit-grade-row {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--tp-border-light);
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 680px) {
+  .tp-audit-grade-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 

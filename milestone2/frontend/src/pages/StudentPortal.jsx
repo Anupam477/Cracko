@@ -23,7 +23,13 @@ import '../styles/student.css';
  */
 export default function StudentPortal({ initialView = 'practice' }) {
   const [currentTab, setCurrentTab] = useState(initialView);
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('examai_student_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [toastMessage, setToastMessage] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -148,7 +154,15 @@ export default function StudentPortal({ initialView = 'practice' }) {
   }, [candidateUser]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    setTheme((prev) => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      try {
+        localStorage.setItem('examai_student_theme', next);
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
   };
 
   const showToast = (msg) => {
@@ -157,7 +171,10 @@ export default function StudentPortal({ initialView = 'practice' }) {
   };
 
   return (
-    <div className="student-layout" data-student-theme={theme}>
+    <div
+      className={`student-layout ${currentTab === 'results' ? 'is-results-view' : ''}`}
+      data-student-theme={theme}
+    >
       {/* Left Navigation Sidebar */}
       <StudentSidebar
         currentTab={currentTab}
@@ -166,6 +183,8 @@ export default function StudentPortal({ initialView = 'practice' }) {
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         mobileOpen={mobileDrawerOpen}
         onCloseMobile={() => setMobileDrawerOpen(false)}
+        activeUser={activeHeaderUser}
+        theme={theme}
       />
 
       {/* Main Learning & Examination Workspace */}
@@ -234,6 +253,7 @@ export default function StudentPortal({ initialView = 'practice' }) {
             <StudentResultsView
               candidateUser={candidateUser}
               onNavigateTab={setCurrentTab}
+              onShowToast={showToast}
             />
           )}
         </div>

@@ -42,7 +42,7 @@ def generate_questions(
     if client:
         try:
             prompt = f"""
-You are an expert university professor creating an academic exam paper.
+You are an expert subject teacher writing concise exam practice questions.
 Subject: {subject}
 Topic: {topic}
 Number of questions: {count}
@@ -53,20 +53,24 @@ Sub-topic focus: {focus}
 Return STRICT JSON only matching this format:
 [
   {{
-    "title": "Clear and detailed question text",
+    "title": "Short, specific single-concept question (e.g. 'Which has the largest atomic radius: Na, Mg, Al or Cl?')",
     "type": "{question_type}",
     "difficulty": "{difficulty}",
     "marks": 5,
     "options": ["Option A", "Option B", "Option C", "Option D"],
     "correctOption": 0,
-    "explanation": "Detailed theoretical justification."
+    "explanation": "1-2 line direct explanation of why the correct option holds."
   }}
 ]
 
 Important rules:
+- Questions MUST be short, specific, and test ONE concrete concept (e.g. "Which has the largest atomic radius: Na, Mg, Al or Cl?" or "Find the discriminant of $2x^2 - 7x + 3 = 0$.").
+- NEVER write vague stems like "What foundational principle forms the core baseline of..." or "Which statement best characterizes the core operational mechanism...".
+- Use LaTeX delimiters ($...$) for mathematics and chemistry formulas/ions (e.g. $\\text{{Na}}^+$, $\\Delta H$, $x^2 - 5x + 6 = 0$).
+- Keep explanations to 1-2 crisp sentences.
 - Only return the raw JSON array. Do not include markdown code block formatting (e.g. no ```json).
 - If question format is "descriptive", "short", or "long", omit the "options" and "correctOption" keys and instead include "sampleAnswer" and "rubric".
-- Every MCQ must have exactly 4 plausible options, and correctOption must be 0, 1, 2, or 3.
+- Every MCQ must have exactly 4 concise plausible options, and correctOption must be 0, 1, 2, or 3.
 """
             response = client.models.generate_content(
                 model=DEFAULT_GEMINI_MODEL,
@@ -105,28 +109,28 @@ def _generate_fallback_questions(
         if question_type in ["descriptive", "short", "long"]:
             results.append({
                 "id": qid,
-                "title": f"Explain the fundamental theoretical principles and practical trade-offs of {topic} in modern {subject} systems.",
+                "title": f"State one key rule in {topic} ({subject}) and solve or illustrate it with a concrete example.",
                 "type": "descriptive",
                 "difficulty": difficulty,
                 "marks": 10 if question_type == "long" else 5,
-                "sampleAnswer": f"A comprehensive response covers core architectural definitions, step-by-step algorithms, asymptotic constraints, and real-world implementation nuances of {topic}.",
-                "rubric": "Score based on conceptual clarity (40%), mathematical/formal precision (30%), and practical example (30%).",
+                "sampleAnswer": f"Identify the governing variable relationship in {topic}, substitute sample values, and check units.",
+                "rubric": "Concept accuracy (50%) and worked example with correct units (50%).",
             })
         else:
             results.append({
                 "id": qid,
-                "title": f"Which statement best characterizes the core operational mechanism of {topic} in {subject}?",
+                "title": f"In {topic} ({subject}), what happens to the measured output when the primary independent variable is doubled while other conditions stay fixed?",
                 "type": "mcq",
                 "difficulty": difficulty,
                 "marks": 5,
                 "options": [
-                    f"It provides optimal state transition and deterministic invariance under standard constraints.",
-                    f"It requires exponential time complexity regardless of heuristic optimization.",
-                    f"It eliminates the necessity for memory allocation during pipeline execution.",
-                    f"It restricts concurrent execution to strictly sequential single-threaded throughput.",
+                    f"It changes according to the governing scaling relation of {topic}",
+                    "It always becomes exactly zero",
+                    "It becomes negative regardless of domain",
+                    "It stays completely undefined for all real inputs",
                 ],
                 "correctOption": 0,
-                "explanation": f"In {subject}, {topic} is defined primarily by its ability to guarantee invariant state stability and bounded execution under stated operational parameters.",
+                "explanation": f"In {subject}, scaling behavior in {topic} follows its governing equation while holding secondary constraints fixed.",
             })
     return results
 

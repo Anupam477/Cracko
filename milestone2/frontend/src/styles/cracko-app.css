@@ -270,6 +270,12 @@
   box-shadow: 0 0 0 2px #FFFFFF;
 }
 
+[data-student-theme='dark'] .ck-notif-dot,
+[data-teacher-theme='dark'] .ck-notif-dot,
+[data-admin-theme='dark'] .ck-notif-dot {
+  box-shadow: 0 0 0 2px #141D1A;
+}
+
 /* Header Dropdown Card (Notifications + User Profile Menu) */
 .ck-header-popover {
   position: absolute;
