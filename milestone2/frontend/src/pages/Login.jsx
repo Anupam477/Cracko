@@ -43,7 +43,7 @@ export default function Login({ roleOverride }) {
       name: 'email',
       label: 'Institutional email address',
       type: 'email',
-      placeholder: role === 'admin' ? 'admin@examai.edu' : role === 'teacher' ? 'teacher@gmail.com' : 'dummystudent@gmail.com',
+      placeholder: role === 'admin' ? 'admin@cracko.edu' : role === 'teacher' ? 'teacher@gmail.com' : 'dummystudent@gmail.com',
       autoComplete: 'username',
     },
     {
@@ -134,7 +134,7 @@ export default function Login({ roleOverride }) {
       window.removeEventListener('examai_decision_updated', handleCustomDecision);
       window.removeEventListener('examai_users_updated', handleCustomDecision);
     };
-  }, [admissionState, navigate]);
+  }, [admissionState, navigate, role]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

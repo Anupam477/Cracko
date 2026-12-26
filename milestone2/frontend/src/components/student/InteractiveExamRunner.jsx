@@ -7,9 +7,13 @@ import {
 } from '../../utils/mockApi';
 import { extractTextFromImage } from '../../utils/ocrService';
 
+const getEpochNow = () => Date.now();
+const buildIncidentId = () => `inc_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+const buildCaptureFilename = (prefix, ext) => `${prefix}_${Date.now()}.${ext}`;
+
 /**
  * Interactive Fullscreen Exam Runner
- * Pixel-matched to ExamAI student test runner specification (matching reference layout):
+ * Clean institutional assessment runner specification:
  * - Clean institutional header with subject title, auto-save status, timer pill, and submit action
  * - Left sidebar with Top Live Camera Monitoring card + Question Navigation Palette & progress
  * - Main content area with Question Card (MCQ options, Short Answer OCR banner & derivation textarea)
@@ -23,7 +27,7 @@ export default function InteractiveExamRunner({
   examTitle = 'Academic Examination',
   durationMinutes = 15,
   questions = [],
-  onClose,
+  onClose: _onClose,
   onSubmit,
   isProctored = true,
   maxTabSwitches = 3,
@@ -36,8 +40,8 @@ export default function InteractiveExamRunner({
   // Candidate reference photo from props or exam
   const candidateRefPhoto = referencePhoto || exam?.referencePhoto || null;
 
-  // Restore existing active session if browser crashed or page refreshed
-  const existingSession = useRef(getActiveExamSession(examId, sessionKeyUser)).current;
+  // Restore existing active session cleanly once on mount
+  const [existingSession] = useState(() => getActiveExamSession(examId, sessionKeyUser));
 
   const [currentIndex, setCurrentIndex] = useState(() =>
     existingSession?.currentIndex !== undefined && existingSession.currentIndex < questions.length
@@ -52,7 +56,7 @@ export default function InteractiveExamRunner({
 
   // Proctoring Metrics State
   const [tabSwitches, setTabSwitches] = useState(() => existingSession?.tabSwitches || 0);
-  const [gazeWarnings, setGazeWarnings] = useState(() => existingSession?.gazeWarnings || 0);
+  const [gazeWarnings] = useState(() => existingSession?.gazeWarnings || 0);
   const [faceLostWarnings, setFaceLostWarnings] = useState(() => existingSession?.faceLostWarnings || 0);
   const [multipleFaceCount, setMultipleFaceCount] = useState(() => existingSession?.multipleFaceCount || 0);
   const [fullscreenExitCount, setFullscreenExitCount] = useState(() => existingSession?.fullscreenExitCount || 0);
@@ -106,7 +110,6 @@ export default function InteractiveExamRunner({
 
   // OCR & Handwriting Recognition States
   const [ocrLoadingMap, setOcrLoadingMap] = useState({});
-  const [ocrNoticeMap, setOcrNoticeMap] = useState({});
   const [showSideBySideMap, setShowSideBySideMap] = useState({});
   const [zoomedImage, setZoomedImage] = useState(null);
 
@@ -118,10 +121,14 @@ export default function InteractiveExamRunner({
   const isUploadingImageRef = useRef(false);
   const isCameraActiveRef = useRef(false);
   const lastFileUploadTimeRef = useRef(0);
-  const mountTimeRef = useRef(Date.now());
+  const mountTimeRef = useRef(0);
+  const executeSubmissionRef = useRef(null);
+  const handleMediaPipeResultsRef = useRef(null);
+  const handleImageAttachRef = useRef(null);
+  const restoredLoggedRef = useRef(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [, setCameraError] = useState(null);
-  const [isDocumentFullscreen, setIsDocumentFullscreen] = useState(() =>
+  const [, setIsDocumentFullscreen] = useState(() =>
     Boolean(
       typeof document !== 'undefined' &&
       (document.fullscreenElement ||
@@ -130,6 +137,10 @@ export default function InteractiveExamRunner({
         document.msFullscreenElement)
     )
   );
+
+  useEffect(() => {
+    mountTimeRef.current = getEpochNow();
+  }, []);
 
   // Live PiP Video Stream Ref
   const pipVideoRef = useRef(null);
@@ -173,16 +184,16 @@ export default function InteractiveExamRunner({
   }, []);
 
   // 1. Continuous Wall-Clock Expiration Timer Calculation
-  const expiresAt = useRef(
-    existingSession?.expiresAt || Date.now() + durationMinutes * 60 * 1000
-  ).current;
+  const [expiresAt] = useState(
+    () => existingSession?.expiresAt || Date.now() + durationMinutes * 60 * 1000
+  );
 
   const getRemainingSeconds = useCallback(() => {
-    const diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+    const diff = Math.max(0, Math.floor((expiresAt - getEpochNow()) / 1000));
     return diff;
   }, [expiresAt]);
 
-  const [secondsRemaining, setSecondsRemaining] = useState(getRemainingSeconds());
+  const [secondsRemaining, setSecondsRemaining] = useState(() => getRemainingSeconds());
 
   // Timer Tick & Auto-Submission on 00:00
   useEffect(() => {
@@ -192,7 +203,7 @@ export default function InteractiveExamRunner({
 
       if (remaining <= 0) {
         clearInterval(interval);
-        executeSubmission(true);
+        executeSubmissionRef.current?.(true);
       }
     }, 1000);
 
@@ -218,10 +229,12 @@ export default function InteractiveExamRunner({
           } else if (document.msExitFullscreen) {
             document.msExitFullscreen();
           }
-        } catch (e) {}
+        } catch {}
       }
     };
   }, []);
+
+  const [examStartTime] = useState(() => existingSession?.startedAt || Date.now());
 
   // Periodic Auto-Save into LocalStorage for Crash / Refresh Recovery
   useEffect(() => {
@@ -238,9 +251,9 @@ export default function InteractiveExamRunner({
       cameraDisconnectCount,
       proctoringLogs,
       expiresAt,
-      startedAt: existingSession?.startedAt || Date.now(),
+      startedAt: examStartTime,
     });
-  }, [examId, sessionKeyUser, currentIndex, answers, flaggedIds, tabSwitches, gazeWarnings, faceLostWarnings, multipleFaceCount, fullscreenExitCount, movementAlertCount, cameraDisconnectCount, proctoringLogs, expiresAt]);
+  }, [examId, sessionKeyUser, currentIndex, answers, flaggedIds, tabSwitches, gazeWarnings, faceLostWarnings, multipleFaceCount, fullscreenExitCount, movementAlertCount, cameraDisconnectCount, proctoringLogs, expiresAt, examStartTime]);
 
   // Format timer mm:ss
   const formatTimer = (sec) => {
@@ -248,8 +261,6 @@ export default function InteractiveExamRunner({
     const s = sec % 60;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
-
-  const examStartTimeRef = useRef(existingSession?.startedAt || Date.now());
 
   // Helper to capture a lightweight snapshot of the live camera feed as evidence
   const captureEvidenceSnapshot = useCallback(() => {
@@ -262,7 +273,7 @@ export default function InteractiveExamRunner({
       const ctx = snapCanvas.getContext('2d');
       ctx.drawImage(video, 0, 0, 160, 120);
       return snapCanvas.toDataURL('image/jpeg', 0.65);
-    } catch (e) {
+    } catch {
       return null;
     }
   }, []);
@@ -271,13 +282,13 @@ export default function InteractiveExamRunner({
   const logIncident = useCallback((type, title, detail, severity = 'medium', customSnapshot = null) => {
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-    const elapsedSec = Math.max(1, Math.round((now.getTime() - examStartTimeRef.current) / 1000));
+    const elapsedSec = Math.max(1, Math.round((now.getTime() - examStartTime) / 1000));
     const elapsedDisplay = elapsedSec < 60 ? `${elapsedSec}s in` : `${Math.floor(elapsedSec / 60)}m ${elapsedSec % 60}s in`;
 
     const snapshot = customSnapshot || captureEvidenceSnapshot();
 
     const entry = {
-      id: `inc_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      id: buildIncidentId(),
       timestamp: timeStr,
       time: timeStr,
       elapsedDisplay,
@@ -290,14 +301,15 @@ export default function InteractiveExamRunner({
     };
     setProctoringLogs((prev) => [...prev, entry]);
     return entry;
-  }, [captureEvidenceSnapshot]);
+  }, [captureEvidenceSnapshot, examStartTime]);
 
   // Log reload if session was restored
   useEffect(() => {
-    if (existingSession) {
+    if (existingSession && !restoredLoggedRef.current) {
+      restoredLoggedRef.current = true;
       logIncident('PAGE_RELOAD', 'Page reloaded', 'Candidate reloaded exam session; responses preserved.', 'low');
     }
-  }, []);
+  }, [existingSession, logIncident]);
 
   // 1. Full-Screen Display Enforcement & Tab Lockdown
   useEffect(() => {
@@ -360,7 +372,7 @@ export default function InteractiveExamRunner({
       if (document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => { });
       }
-    } catch (e) { }
+    } catch {}
 
     document.addEventListener('fullscreenchange', checkFullscreenState);
     document.addEventListener('webkitfullscreenchange', checkFullscreenState);
@@ -373,7 +385,7 @@ export default function InteractiveExamRunner({
       document.removeEventListener('mozfullscreenchange', checkFullscreenState);
       document.removeEventListener('MSFullscreenChange', checkFullscreenState);
     };
-  }, [isProctored, logIncident, speakAlert]);
+  }, [isProctored, logIncident, speakAlert, restoreFullScreenDisplay]);
 
   // 2. Prevent Common Tab Switching & Navigation Shortcut Keys
   useEffect(() => {
@@ -426,7 +438,7 @@ export default function InteractiveExamRunner({
           });
           speakAlert('Maximum tab switches exceeded. Exam is being submitted.');
           setTimeout(() => {
-            executeSubmission(true);
+            executeSubmissionRef.current?.(true);
           }, 2000);
         } else {
           setActiveWarning({
@@ -479,7 +491,7 @@ export default function InteractiveExamRunner({
       window.removeEventListener('focus', handleWindowFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [isProctored, maxTabSwitches, logIncident, speakAlert]);
+  }, [isProctored, maxTabSwitches, logIncident, speakAlert, restoreFullScreenDisplay]);
 
   // 4. Global Seamless User Gesture Capture to Restore Full-Screen Immediately
   useEffect(() => {
@@ -613,7 +625,7 @@ export default function InteractiveExamRunner({
           });
           detector.onResults((results) => {
             if (!mounted) return;
-            handleMediaPipeResults(results);
+            handleMediaPipeResultsRef.current?.(results);
           });
           faceDetectorRef.current = detector;
         } catch (e) {
@@ -627,7 +639,7 @@ export default function InteractiveExamRunner({
     return () => {
       mounted = false;
       if (faceDetectorRef.current && faceDetectorRef.current.close) {
-        try { faceDetectorRef.current.close(); } catch (err) { }
+        try { faceDetectorRef.current.close(); } catch {}
       }
     };
   }, [isProctored]);
@@ -717,6 +729,10 @@ export default function InteractiveExamRunner({
     }
   }, [logIncident, speakAlert]);
 
+  useEffect(() => {
+    handleMediaPipeResultsRef.current = handleMediaPipeResults;
+  }, [handleMediaPipeResults]);
+
   // Fallback Vision Check (runs if MediaPipe is not ready yet)
   const runFallbackVisionCheck = useCallback((video) => {
     if (isPickingFileRef.current || isUploadingImageRef.current || isCameraActiveRef.current) return;
@@ -793,7 +809,7 @@ export default function InteractiveExamRunner({
       }
 
       setPipFaceStatus('VERIFIED');
-    } catch (e) { }
+    } catch {}
   }, [logIncident, speakAlert]);
 
   // High-Speed Real-time Camera Vision Loop (every 300ms)
@@ -809,7 +825,7 @@ export default function InteractiveExamRunner({
       if (faceDetectorRef.current) {
         try {
           await faceDetectorRef.current.send({ image: video });
-        } catch (e) {
+        } catch {
           runFallbackVisionCheck(video);
         }
       } else {
@@ -921,6 +937,13 @@ export default function InteractiveExamRunner({
   const answeredCount = Object.keys(answers).filter((k) => isQuestionAnswered(answers[k])).length;
   const progressPercent = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
+  const triggerSavedIndicator = () => {
+    setSavedStatusText('Saving...');
+    setTimeout(() => {
+      setSavedStatusText('All changes saved');
+    }, 350);
+  };
+
   // Option selection
   const handleSelectOption = (optIdx) => {
     setAnswers((prev) => ({ ...prev, [currentQId]: optIdx }));
@@ -1028,29 +1051,17 @@ export default function InteractiveExamRunner({
       if (ocrResult && ocrResult.success && ocrResult.text) {
         const extracted = ocrResult.text.trim();
 
-        setAnswers((prev) => {
-          const prevVal = prev[qId];
-          const prevText =
-            typeof prevVal === 'object' && prevVal !== null
-              ? prevVal.text || ''
-              : typeof prevVal === 'string'
-                ? prevVal
-                : '';
-
-          const nextText = extracted;
-
-          return {
-            ...prev,
-            [qId]: {
-              text: nextText,
-              image: dataUrl,
-              fileName: fileName || 'written_sheet.jpg',
-              ocrOriginalText: extracted,
-              ocrStatus: 'completed',
-              ocrSource: ocrResult.source,
-            },
-          };
-        });
+        setAnswers((prev) => ({
+          ...prev,
+          [qId]: {
+            text: extracted,
+            image: dataUrl,
+            fileName: fileName || 'written_sheet.jpg',
+            ocrOriginalText: extracted,
+            ocrStatus: 'completed',
+            ocrSource: ocrResult.source,
+          },
+        }));
       }
     } catch (err) {
       console.warn('OCR error:', err);
@@ -1065,6 +1076,10 @@ export default function InteractiveExamRunner({
       }, 1000);
     }
   };
+
+  useEffect(() => {
+    handleImageAttachRef.current = handleImageAttach;
+  });
 
   const handleRerunOcr = (qId) => {
     const val = answers[qId];
@@ -1082,11 +1097,6 @@ export default function InteractiveExamRunner({
           text: currentVal.text || '',
         },
       }));
-      setOcrNoticeMap((prev) => {
-        const next = { ...prev };
-        delete next[currentQId];
-        return next;
-      });
       setShowSideBySideMap((prev) => {
         const next = { ...prev };
         delete next[currentQId];
@@ -1117,25 +1127,29 @@ export default function InteractiveExamRunner({
         videoRef.current.srcObject = stream;
         videoRef.current.play();
       }
-    } catch (err) {
+    } catch {
       setCameraError('Unable to access camera for written sheet capture.');
       setCameraActive(false);
       isCameraActiveRef.current = false;
     }
   };
 
-  const stopCamera = () => {
+  const stopCameraTracks = useCallback(() => {
     isCameraActiveRef.current = false;
-    setActiveWarning(null);
-    setIsFullscreenLocked(false);
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject;
       stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
     }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    stopCameraTracks();
+    setActiveWarning(null);
+    setIsFullscreenLocked(false);
     setCameraActive(false);
     restoreFullScreenDisplay();
-  };
+  }, [stopCameraTracks, restoreFullScreenDisplay]);
 
   const capturePhoto = () => {
     if (!videoRef.current) return;
@@ -1146,14 +1160,14 @@ export default function InteractiveExamRunner({
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-    handleImageAttach(dataUrl, `written_solution_${Date.now()}.jpg`);
+    handleImageAttach(dataUrl, buildCaptureFilename('written_solution', 'jpg'));
     stopCamera();
     restoreFullScreenDisplay();
   };
 
   // Modern Chromium File System Access API: Auto-restores full-screen mode instantly upon file selection
   const handleUploadPhotoClick = async () => {
-    lastFileUploadTimeRef.current = Date.now();
+    lastFileUploadTimeRef.current = getEpochNow();
     setActiveWarning(null);
     setIsFullscreenLocked(false);
 
@@ -1175,7 +1189,7 @@ export default function InteractiveExamRunner({
 
         isPickingFileRef.current = false;
         isUploadingImageRef.current = true;
-        lastFileUploadTimeRef.current = Date.now();
+        lastFileUploadTimeRef.current = getEpochNow();
 
         // 🚀 AUTOMATICALLY RESTORE FULL-SCREEN IMMEDIATELY IN THE USER GESTURE PROMISE!
         await restoreFullScreenDisplay();
@@ -1222,7 +1236,7 @@ export default function InteractiveExamRunner({
   const handleFileUpload = (e) => {
     isPickingFileRef.current = false;
     isUploadingImageRef.current = true;
-    lastFileUploadTimeRef.current = Date.now();
+    lastFileUploadTimeRef.current = getEpochNow();
     setActiveWarning(null); // Ensure no alert shows when image is selected
     setIsFullscreenLocked(false);
 
@@ -1266,14 +1280,14 @@ export default function InteractiveExamRunner({
         const file = items[i].getAsFile();
         if (file) {
           e.preventDefault();
-          lastFileUploadTimeRef.current = Date.now();
+          lastFileUploadTimeRef.current = getEpochNow();
           isUploadingImageRef.current = true;
           const reader = new FileReader();
           reader.onload = async (ev) => {
             const rawDataUrl = ev.target?.result;
             if (rawDataUrl) {
               const optimized = await compressImageIfNeeded(rawDataUrl);
-              await handleImageAttach(optimized, `pasted_solution_${Date.now()}.png`);
+              await handleImageAttachRef.current?.(optimized, buildCaptureFilename('pasted_solution', 'png'));
               restoreFullScreenDisplay();
             }
           };
@@ -1285,9 +1299,8 @@ export default function InteractiveExamRunner({
   }, [restoreFullScreenDisplay]);
 
   useEffect(() => {
-    stopCamera();
-    return () => stopCamera();
-  }, [currentIndex]);
+    return () => stopCameraTracks();
+  }, [currentIndex, stopCameraTracks]);
 
   const handleToggleFlag = () => {
     setFlaggedIds((prev) => {
@@ -1299,13 +1312,6 @@ export default function InteractiveExamRunner({
       }
       return next;
     });
-  };
-
-  const triggerSavedIndicator = () => {
-    setSavedStatusText('Saving...');
-    setTimeout(() => {
-      setSavedStatusText('All changes saved');
-    }, 350);
   };
 
   // Final submission packaging
@@ -1380,6 +1386,10 @@ export default function InteractiveExamRunner({
     onSubmit(answers, timeSpent, proctoringReport);
   };
 
+  useEffect(() => {
+    executeSubmissionRef.current = executeSubmission;
+  });
+
   const handleFinalSubmit = () => {
     const unAnswered = questions.length - answeredCount;
     if (unAnswered > 0) {
@@ -1392,24 +1402,21 @@ export default function InteractiveExamRunner({
   };
 
   // Keyboard navigation handler (ArrowLeft / ArrowRight)
-  const handleKeyDown = useCallback(
-    (e) => {
+  const totalQuestionCount = questions.length;
+  useEffect(() => {
+    const handleKeyDown = (e) => {
       if (['TEXTAREA', 'INPUT'].includes(e.target.tagName)) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         setCurrentIndex((prev) => Math.max(0, prev - 1));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+        setCurrentIndex((prev) => Math.min(totalQuestionCount - 1, prev + 1));
       }
-    },
-    [questions.length]
-  );
-
-  useEffect(() => {
+    };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+  }, [totalQuestionCount]);
 
   const optionLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
   const isCurrentFlagged = flaggedIds.has(currentQId);
@@ -1697,7 +1704,7 @@ export default function InteractiveExamRunner({
                       } else if (document.documentElement.webkitRequestFullscreen) {
                         document.documentElement.webkitRequestFullscreen();
                       }
-                    } catch (e) { }
+                    } catch {}
                     setActiveWarning(null);
                   }}
                   style={{
@@ -2029,7 +2036,10 @@ export default function InteractiveExamRunner({
                     key={qId}
                     type="button"
                     className={`er-palette-btn ${stateClass}`}
-                    onClick={() => setCurrentIndex(idx)}
+                    onClick={() => {
+                      if (cameraActive) stopCamera();
+                      setCurrentIndex(idx);
+                    }}
                   >
                     {idx + 1}
                   </button>
@@ -2508,7 +2518,10 @@ export default function InteractiveExamRunner({
               type="button"
               className="er-prev-btn"
               disabled={currentIndex === 0}
-              onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+              onClick={() => {
+                if (cameraActive) stopCamera();
+                setCurrentIndex((prev) => Math.max(0, prev - 1));
+              }}
             >
               &larr; Previous
             </button>
@@ -2521,7 +2534,10 @@ export default function InteractiveExamRunner({
               <button
                 type="button"
                 className="er-next-btn"
-                onClick={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
+                onClick={() => {
+                  if (cameraActive) stopCamera();
+                  setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+                }}
               >
                 Next &rarr;
               </button>

@@ -14,7 +14,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
  */
 export default function PreExamVerificationModal({
   exam,
-  candidateUser,
+  candidateUser: _candidateUser,
   onProceed,
   onCancel,
 }) {
@@ -26,14 +26,16 @@ export default function PreExamVerificationModal({
 
   const [cameraState, setCameraState] = useState('initializing'); // 'initializing' | 'active' | 'error'
   const [mediaPipeStatus, setMediaPipeStatus] = useState('loading'); // 'loading' | 'ready' | 'fallback'
-  const [faceDetected, setFaceDetected] = useState(false);
-  const [faceConfidence, setFaceConfidence] = useState(0);
+  const [_faceDetected, setFaceDetected] = useState(false);
+  const [_faceConfidence, setFaceConfidence] = useState(0);
   const [calibratingPercent, setCalibratingPercent] = useState(0);
   const [isReadyToGo, setIsReadyToGo] = useState(false);
   const [rulesAgreed, setRulesAgreed] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [_errorMessage, setErrorMessage] = useState('');
   const [referencePhoto, setReferencePhoto] = useState(null);
   const fileInputRef = useRef(null);
+  const consecutiveValidRef = useRef(0);
+  const handleDetectionResultsRef = useRef(null);
 
   // Attach stream helper to guarantee video plays immediately
   const attachStream = useCallback((stream) => {
@@ -101,7 +103,7 @@ export default function PreExamVerificationModal({
       if (faceDetectorRef.current && faceDetectorRef.current.close) {
         try {
           faceDetectorRef.current.close();
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -163,7 +165,7 @@ export default function PreExamVerificationModal({
 
           detector.onResults((results) => {
             if (!mounted) return;
-            handleDetectionResults(results);
+            handleDetectionResultsRef.current?.(results);
           });
 
           faceDetectorRef.current = detector;
@@ -247,7 +249,6 @@ export default function PreExamVerificationModal({
   };
 
   // 4. Handle MediaPipe Results
-  const consecutiveValidRef = useRef(0);
   const handleDetectionResults = (results) => {
     const video = videoRef.current;
     const w = video?.videoWidth || 640;
@@ -274,7 +275,7 @@ export default function PreExamVerificationModal({
             const sctx = snapCanvas.getContext('2d');
             sctx.drawImage(video, 0, 0, 320, 240);
             setReferencePhoto(snapCanvas.toDataURL('image/jpeg', 0.85));
-          } catch (e) { }
+          } catch {}
         }
       }
     } else {
@@ -286,6 +287,10 @@ export default function PreExamVerificationModal({
       setCalibratingPercent(consecutiveValidRef.current * 10);
     }
   };
+
+  useEffect(() => {
+    handleDetectionResultsRef.current = handleDetectionResults;
+  });
 
   // 5. Continuous Frame Processing Loop
   useEffect(() => {
@@ -302,7 +307,7 @@ export default function PreExamVerificationModal({
         if (faceDetectorRef.current && mediaPipeStatus === 'ready') {
           try {
             await faceDetectorRef.current.send({ image: video });
-          } catch (e) {
+          } catch {
             // MediaPipe send failed, fall back
           }
         } else {
@@ -346,7 +351,7 @@ export default function PreExamVerificationModal({
                 setIsReadyToGo(true);
               }
             }
-          } catch (e) {
+          } catch {
             setIsReadyToGo(true);
             setFaceDetected(true);
           }
@@ -435,7 +440,7 @@ export default function PreExamVerificationModal({
         const sctx = snapCanvas.getContext('2d');
         sctx.drawImage(videoRef.current, 0, 0, 320, 240);
         finalRefPhoto = snapCanvas.toDataURL('image/jpeg', 0.85);
-      } catch (err) { }
+      } catch {}
     }
 
     if (streamRef.current) {

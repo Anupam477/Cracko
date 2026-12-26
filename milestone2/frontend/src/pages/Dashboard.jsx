@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
@@ -61,7 +61,7 @@ export default function Dashboard() {
         };
       }
       return {
-        id: session.id || `usr_${(session.email || '').replace(/[^a-zA-Z0-9]/g, '') || Date.now()}`,
+        id: session.id || `usr_${(session.email || '').replace(/[^a-zA-Z0-9]/g, '') || 'session'}`,
         fullName: session.fullName || session.name || session.email || 'Verified Candidate',
         email: session.email || '',
         identifier: session.identifier || 'STU-NEW',
@@ -164,55 +164,22 @@ export default function Dashboard() {
   const [descriptiveAnswers, setDescriptiveAnswers] = useState({});
   const [testSubmitted, setTestSubmitted] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [currentClockMs, setCurrentClockMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const clockTimer = setInterval(() => {
+      setCurrentClockMs(Date.now());
+    }, 15000);
+    return () => clearInterval(clockTimer);
+  }, []);
 
   const handleLogout = () => {
     clearActiveSession();
     navigate('/');
   };
 
-  // Timer countdown while test is active
-  useEffect(() => {
-    if (!isTestActive || testSubmitted) return;
-    const timer = setInterval(() => {
-      setTestTimeRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmitTest();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isTestActive, testSubmitted]);
-
-  const formatTimer = (seconds) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
-
-  const handleSelectOption = (qId, optionIdx) => {
-    setSelectedAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
-  };
-
-  const handleDescriptiveChange = (qId, value) => {
-    setDescriptiveAnswers((prev) => ({ ...prev, [qId]: value }));
-  };
-
-  const handleStartExam = () => {
-    if (!activeTest) return;
-    const durationMins = Number(activeTest.duration) || 30;
-    setTestTimeRemaining(durationMins * 60);
-    setSelectedAnswers({});
-    setDescriptiveAnswers({});
-    setTestSubmitted(false);
-    setTestResult(null);
-    setIsTestActive(true);
-  };
-
   // Dynamic Test Submission and Evaluation based on active test questions
-  const handleSubmitTest = () => {
+  const handleSubmitTest = useCallback(() => {
     if (!activeTest) return;
 
     const questions = activeTest.questions || [];
@@ -291,6 +258,47 @@ export default function Dashboard() {
       status: status,
       submittedAt: new Date().toISOString(),
     });
+  }, [activeTest, selectedAnswers, descriptiveAnswers, candidateUser]);
+
+  // Timer countdown while test is active
+  useEffect(() => {
+    if (!isTestActive || testSubmitted) return;
+    const timer = setInterval(() => {
+      setTestTimeRemaining((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          handleSubmitTest();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isTestActive, testSubmitted, handleSubmitTest]);
+
+  const formatTimer = (seconds) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleSelectOption = (qId, optionIdx) => {
+    setSelectedAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
+  };
+
+  const handleDescriptiveChange = (qId, value) => {
+    setDescriptiveAnswers((prev) => ({ ...prev, [qId]: value }));
+  };
+
+  const handleStartExam = () => {
+    if (!activeTest) return;
+    const durationMins = Number(activeTest.duration) || 30;
+    setTestTimeRemaining(durationMins * 60);
+    setSelectedAnswers({});
+    setDescriptiveAnswers({});
+    setTestSubmitted(false);
+    setTestResult(null);
+    setIsTestActive(true);
   };
 
   const roleTitles = {
@@ -302,7 +310,7 @@ export default function Dashboard() {
   // Schedule access calculation for the active test
   const scheduledStart = activeTest?.scheduledStart ? new Date(activeTest.scheduledStart) : null;
   const scheduledEnd = activeTest?.scheduledEnd ? new Date(activeTest.scheduledEnd) : null;
-  const now = new Date();
+  const now = new Date(currentClockMs);
   const isUpcoming = Boolean(scheduledStart && now < scheduledStart);
   const isExpired = Boolean(scheduledEnd && now > scheduledEnd);
   const isWindowOpen = Boolean(activeTest) && !isUpcoming && !isExpired;
@@ -355,7 +363,7 @@ export default function Dashboard() {
                 {candidateUser?.fullName || 'Verified Candidate'}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#6EE7B7' }}>
-                {candidateUser?.email || 'student@examai.edu'}
+                {candidateUser?.email || 'student@cracko.edu'}
               </div>
             </div>
             <Button

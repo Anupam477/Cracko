@@ -1,4 +1,4 @@
-# ExamAI — Backend REST API (Milestone 2)
+# Cracko — Backend REST API (Milestone 2)
 
 Enterprise-grade online examination platform backend powered by **FastAPI**, **SQLite**, and **Google Gemini AI**.
 

@@ -34,14 +34,16 @@ export default function StudentPracticeView({ candidateUser, onShowToast, onNavi
   const [selectedChip, setSelectedChip] = useState(null);
 
   // Practice history strictly scoped to the logged-in candidate user
+  const userKey = candidateUser?.id || candidateUser?.email || '';
+  const [trackedUserKey, setTrackedUserKey] = useState(userKey);
   const [historyList, setHistoryList] = useState(() => {
     return getStudentPracticeHistory(candidateUser);
   });
 
-  // Re-sync whenever the candidate user changes
-  useEffect(() => {
+  if (userKey !== trackedUserKey) {
+    setTrackedUserKey(userKey);
     setHistoryList(getStudentPracticeHistory(candidateUser));
-  }, [candidateUser?.id, candidateUser?.email]);
+  }
 
   // Keep history synced across tabs or background updates
   useEffect(() => {

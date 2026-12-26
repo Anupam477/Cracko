@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   getStoredTeacherTests,
   isStudentAssignedToTest,
@@ -78,14 +78,14 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
   }, [allTests, candidateUser, manuallyJoinedIds]);
 
   // Submission lookup helper (returns newest submission for this test)
-  const getTestSubmission = (testId, testCode) => {
+  const getTestSubmission = useCallback((testId, testCode) => {
     return submissions.find(
       (s) =>
         (testId && String(s.testId) === String(testId)) ||
         (testCode && s.testCode && String(s.testCode).toUpperCase() === String(testCode).toUpperCase()) ||
         (testCode && s.code && String(s.code).toUpperCase() === String(testCode).toUpperCase())
     );
-  };
+  }, [submissions]);
 
   // Filtered view by tab (re-assigned tests reappear in 'assigned' and 'open' as fresh attempts)
   const displayedTests = useMemo(() => {
@@ -119,7 +119,7 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
       });
     }
     return assignedTests;
-  }, [assignedTests, allTests, filterTab, submissions, candidateUser]);
+  }, [assignedTests, allTests, filterTab, submissions, candidateUser, getTestSubmission]);
 
   // Counts
   const completedCount = submissions.length;
@@ -128,7 +128,7 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
       const sub = getTestSubmission(t.id, t.code);
       return !sub || isTestReassignedForStudent(t, sub, candidateUser);
     }).length;
-  }, [assignedTests, submissions, candidateUser]);
+  }, [assignedTests, candidateUser, getTestSubmission]);
 
   // Handle joining via exam code
   const handleJoinByCode = (e) => {
@@ -161,7 +161,7 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
   };
 
   // Launch formal exam (opens camera & face verification first; clears stale active sessions)
-  const handleStartExam = (test, isRetake = false) => {
+  const handleStartExam = (test, _isRetake = false) => {
     clearActiveExamSession(test.id, candidateUser?.id || candidateUser?.email);
     setVerifyingExam(test);
     setExamSubmitted(false);
@@ -385,7 +385,7 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
         } else if (document.mozCancelFullScreen) {
           document.mozCancelFullScreen();
         }
-      } catch (e) {}
+      } catch {}
     }
     if (onShowToast) onShowToast(`Exam attempt #${attemptNumber} submitted successfully! Results recorded.`);
   };
@@ -888,19 +888,6 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
                         onClick={() => {
                           setExamResult(submission);
                           setExamSubmitted(true);
-
-    // Cleanly exit full-screen mode upon exam submission
-    if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement) {
-      try {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        } else if (document.mozCancelFullScreen) {
-          document.mozCancelFullScreen();
-        }
-      } catch (e) {}
-    }
                         }}
                         title="View previous attempt scorecard"
                       >
@@ -943,19 +930,6 @@ export default function StudentTestsView({ candidateUser, onShowToast, onNavigat
                         onClick={() => {
                           setExamResult(submission);
                           setExamSubmitted(true);
-
-    // Cleanly exit full-screen mode upon exam submission
-    if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement) {
-      try {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        } else if (document.mozCancelFullScreen) {
-          document.mozCancelFullScreen();
-        }
-      } catch (e) {}
-    }
                         }}
                       >
                         Scorecard &rarr;

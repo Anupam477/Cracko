@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { generateAiQuestionsForTopic } from '../../utils/mockApi';
 
+function createCustomQuestionId() {
+  return `q_custom_${Date.now()}`;
+}
+
 /**
  * Step 2: Questions Authoring & AI Generation
  * 2-Column Side-by-Side:
@@ -32,6 +36,13 @@ export default function StepQuestions({ formData, onChange, onNext, onBack, onDi
 
   // AI Generator state
   const [aiTopic, setAiTopic] = useState(formData.topic || '');
+  const [trackedFormTopic, setTrackedFormTopic] = useState(formData.topic || '');
+  if (formData.topic && formData.topic !== trackedFormTopic) {
+    setTrackedFormTopic(formData.topic);
+    if (!aiTopic) {
+      setAiTopic(formData.topic);
+    }
+  }
   const [aiFormat, setAiFormat] = useState('all'); // 'all', 'mcq', 'multi-select', 'short', 'long'
   const [aiCount, setAiCount] = useState(3);
   const [aiDifficulty, setAiDifficulty] = useState(formData.difficulty || 'Medium');
@@ -56,13 +67,6 @@ export default function StepQuestions({ formData, onChange, onNext, onBack, onDi
       setAiMarks(5);
     }
   };
-
-  // Sync with formData.topic if not initialized
-  React.useEffect(() => {
-    if (formData.topic && !aiTopic) {
-      setAiTopic(formData.topic);
-    }
-  }, [formData.topic]);
 
   const getQuickTopicsForSubject = (subject) => {
     const s = (subject || '').toLowerCase();
@@ -100,23 +104,26 @@ export default function StepQuestions({ formData, onChange, onNext, onBack, onDi
     return set;
   });
 
-  // Ensure new questions added get automatically selected
-  React.useEffect(() => {
+  // Track newly added question IDs without triggering effect cascades
+  const questionIdsSignature = questions.map((q, idx) => q.id || `q_${idx}`).join('|');
+  const [trackedQuestionsSig, setTrackedQuestionsSig] = useState(questionIdsSignature);
+  if (questionIdsSignature !== trackedQuestionsSig) {
+    setTrackedQuestionsSig(questionIdsSignature);
     if (questions.length > 0) {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        let changed = false;
-        questions.forEach((q, idx) => {
-          const qId = q.id || `q_${idx}`;
-          if (!prev.has(qId) && q.selected !== false) {
-            next.add(qId);
-            changed = true;
-          }
-        });
-        return changed ? next : prev;
+      const next = new Set(selectedIds);
+      let changed = false;
+      questions.forEach((q, idx) => {
+        const qId = q.id || `q_${idx}`;
+        if (!selectedIds.has(qId) && q.selected !== false) {
+          next.add(qId);
+          changed = true;
+        }
       });
+      if (changed) {
+        setSelectedIds(next);
+      }
     }
-  }, [questions]);
+  }
 
   const toggleQuestionSelect = (qId) => {
     setSelectedIds((prev) => {
@@ -232,7 +239,7 @@ export default function StepQuestions({ formData, onChange, onNext, onBack, onDi
     const isChoiceFormat = newQuestionType === 'mcq' || newQuestionType === 'multi-select';
 
     const newQuestion = {
-      id: `q_custom_${Date.now()}`,
+      id: createCustomQuestionId(),
       type: newQuestionType,
       difficulty: newQDifficulty,
       duration: Math.max(1, Number(newQDuration) || 2),

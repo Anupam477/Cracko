@@ -848,7 +848,7 @@ export default function PracticeTestRunnerModal({
         } else if (document.webkitExitFullscreen) {
           document.webkitExitFullscreen();
         }
-      } catch (e) {}
+      } catch {}
     }
 
     onSubmitResult(resultPayload);

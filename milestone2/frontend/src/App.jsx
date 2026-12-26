@@ -1,16 +1,37 @@
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import Landing from './pages/Landing';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Dashboard from './pages/Dashboard';
-import AdminOverview from './pages/AdminOverview';
-import AdminUsers from './pages/AdminUsers';
-import TeacherPortal from './pages/TeacherPortal';
-import StudentPortal from './pages/StudentPortal';
-import NotFound from './pages/NotFound';
+
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const AdminOverview = lazy(() => import('./pages/AdminOverview'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const TeacherPortal = lazy(() => import('./pages/TeacherPortal'));
+const StudentPortal = lazy(() => import('./pages/StudentPortal'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+function RouteLoader() {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#F7FAF8',
+        color: '#2F6B52',
+        fontFamily: "'Inter', sans-serif",
+        fontSize: '0.9rem',
+        fontWeight: 500,
+      }}
+    >
+      Loading Cracko…
+    </div>
+  );
+}
 
 function SmoothScrollController() {
   const { pathname, hash } = useLocation();
@@ -69,7 +90,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <SmoothScrollController />
-      <Routes>
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
         {/* Landing Page */}
         <Route path="/" element={<Landing />} />
 
@@ -116,7 +138,8 @@ export default function App() {
 
         {/* 404 Catch-All Page */}
         <Route path="*" element={<NotFound />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

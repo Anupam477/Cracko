@@ -130,7 +130,7 @@ export default function StepDetailsAndRules({ formData, onChange, onNext }) {
             type="button"
             className={`teacher-preset-chip ${formData.title && formData.title === p.title ? 'active' : ''}`}
             onClick={() => {
-              const { label, ...presetFields } = p;
+              const { label: _label, ...presetFields } = p;
               onChange({ ...formData, ...presetFields });
             }}
           >

@@ -12,6 +12,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Peanut Butter';
+  src: local('Peanut Butter'), url('/fonts/PeanutButter.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 html.lenis,
 html.lenis-smooth {
   scroll-behavior: auto !important;
@@ -490,19 +498,198 @@ html.lenis-smooth {
   align-items: start;
 }
 
-/* Simulated clean written exam script pane */
+/* Authentic Curved Spiral-Bound Notebook Sheet Stack */
+.ck-script-stack {
+  position: relative;
+  padding: 4px 8px 10px 6px;
+}
+
+.ck-script-under-sheet {
+  position: absolute;
+  inset: 6px 4px 4px 10px;
+  background-color: #F4EFE2;
+  border: 1px solid rgba(190, 180, 158, 0.72);
+  border-radius: 16px 32px 54px 20px / 20px 20px 40px 22px;
+  transform: rotate(1.75deg);
+  box-shadow: 0 18px 34px -20px rgba(13, 17, 16, 0.22);
+  pointer-events: none;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .ck-script-paper {
-  background-color: #FDFDFC;
-  border: 1px solid #E3E8E6;
-  border-radius: 14px;
-  padding: 1.5rem;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 31px,
-    rgba(13, 122, 95, 0.07) 31px,
-    rgba(13, 122, 95, 0.07) 32px
-  );
+  position: relative;
+  background-color: #FFFDF7;
+  background-image: radial-gradient(circle at 86% 88%, rgba(235, 226, 204, 0.42) 0%, transparent 44%);
+  border: 1px solid rgba(206, 198, 180, 0.9);
+  border-radius: 18px 36px 58px 22px / 22px 22px 46px 24px;
+  padding: 1.5rem 1.75rem 2rem 4.65rem;
+  transform: rotate(-0.65deg);
+  box-shadow:
+    0 22px 40px -22px rgba(13, 17, 16, 0.22),
+    inset 0 -10px 24px -18px rgba(162, 148, 118, 0.28);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+}
+
+.ck-script-stack:hover .ck-script-paper {
+  transform: rotate(-0.15deg) translateY(-2px);
+}
+
+.ck-script-stack:hover .ck-script-under-sheet {
+  transform: rotate(2.15deg) translate(2px, 1px);
+}
+
+/* Curled bottom-right notebook corner highlight */
+.ck-script-paper::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  width: 58px;
+  height: 44px;
+  border-radius: 0 0 46px 0 / 0 0 38px 0;
+  background: radial-gradient(120% 120% at 18% 18%, transparent 56%, rgba(188, 175, 148, 0.24) 84%, rgba(154, 140, 112, 0.34) 100%);
+  pointer-events: none;
+}
+
+.ck-paper-lines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ck-paper-rule-stroke {
+  stroke: rgba(71, 134, 186, 0.2);
+}
+
+.ck-paper-margin-svg {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 42px;
+  width: 24px;
+  height: calc(100% - 16px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ck-paper-margin-primary {
+  stroke: rgba(220, 76, 76, 0.36);
+}
+
+.ck-paper-margin-secondary {
+  stroke: rgba(220, 76, 76, 0.2);
+}
+
+.ck-paper-spiral {
+  position: absolute;
+  top: 16px;
+  bottom: 18px;
+  left: -9px;
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ck-paper-coil-item {
+  width: 34px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.ck-paper-hole {
+  fill: rgba(13, 17, 16, 0.14);
+  stroke: rgba(13, 17, 16, 0.12);
+  stroke-width: 1;
+}
+
+.ck-paper-coil-wire {
+  stroke: #8A9691;
+}
+
+.ck-paper-content {
+  position: relative;
+  z-index: 2;
+}
+
+.ck-paper-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--ck-subtle);
+}
+
+.ck-paper-header-rule {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 0.45rem 0 0.7rem;
+  pointer-events: none;
+}
+
+.ck-paper-header-stroke {
+  stroke: rgba(220, 76, 76, 0.34);
+}
+
+.ck-paper-header-stroke-soft {
+  stroke: rgba(71, 134, 186, 0.24);
+}
+
+.ck-paper-question {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ck-ink);
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 560px) {
+  .ck-script-stack {
+    padding: 2px 4px 8px 6px;
+  }
+  .ck-script-paper {
+    padding: 1.25rem 1.2rem 1.65rem 3.55rem;
+    border-radius: 16px 26px 42px 18px / 18px 18px 34px 20px;
+    transform: rotate(-0.35deg);
+  }
+  .ck-script-under-sheet {
+    border-radius: 14px 24px 40px 16px / 16px 16px 32px 18px;
+    transform: rotate(1.15deg);
+  }
+  .ck-paper-margin-svg {
+    left: 28px;
+    width: 20px;
+  }
+  .ck-paper-spiral {
+    left: -9px;
+    width: 28px;
+  }
+  .ck-paper-coil-item {
+    width: 28px;
+    height: 20px;
+  }
+}
+
+.ck-script-handwriting {
+  font-family: 'Peanut Butter', 'Caveat Brush', cursive;
+  font-size: 1.24rem;
+  line-height: 32px;
+  letter-spacing: 0.012em;
+  color: #1F2A26;
+  margin: 0;
+}
+
+.ck-root.is-dark .ck-script-handwriting {
+  color: #DCE6E2;
 }
 
 /* Floating Dark AI Grading Card */
@@ -818,7 +1005,6 @@ html.lenis-smooth {
   box-shadow: 0 12px 30px -18px rgba(13, 17, 16, 0.14);
 }
 
-/* 3-col Interactive Showcase (Section 02) */
 .ck-bento-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -847,6 +1033,233 @@ html.lenis-smooth {
   transform: translateY(-3px);
   border-color: rgba(13, 122, 95, 0.28);
   box-shadow: 0 24px 48px -24px rgba(13, 122, 95, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Infinite Looping 3D Card Deck (Section 02) */
+.ck-deck-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.05rem;
+  overflow: hidden;
+  padding: 0.25rem 0;
+  outline: none;
+}
+
+.ck-deck-viewport {
+  position: relative;
+  width: 100%;
+  height: 424px;
+  perspective: 1450px;
+  perspective-origin: 50% 46%;
+  padding-top: 12px;
+}
+
+.ck-deck-floor-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(460px, 76%);
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(13, 36, 28, 0.22) 0%, rgba(13, 36, 28, 0.07) 52%, transparent 78%);
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ck-deck-card {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(404px, calc(100% - 2.25rem));
+  height: 382px;
+  min-height: 382px;
+  background: rgba(250, 253, 251, 0.97);
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  box-shadow: 0 24px 52px -26px rgba(13, 17, 16, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.ck-deck-card:hover {
+  transform: none;
+}
+
+.ck-deck-card.is-center {
+  border-color: rgba(13, 122, 95, 0.28);
+  box-shadow: 0 36px 70px -24px rgba(13, 17, 16, 0.34), 0 6px 22px rgba(13, 122, 95, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.ck-deck-card.is-flank {
+  filter: brightness(0.94) saturate(0.9);
+  box-shadow: 0 18px 36px -22px rgba(13, 17, 16, 0.28);
+}
+
+.ck-deck-card.is-flank:hover {
+  filter: brightness(0.99) saturate(1);
+  border-color: rgba(13, 122, 95, 0.38);
+}
+
+.ck-deck-card-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.52rem;
+}
+
+.ck-deck-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 0.15rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: #1A2B25;
+  letter-spacing: 0.03em;
+}
+
+.ck-deck-caption-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ck-deck-hint {
+  font-size: 0.58rem;
+  font-weight: 500;
+  color: #6B7873;
+  letter-spacing: 0.01em;
+}
+
+.ck-deck-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #0D7A5F;
+}
+
+.ck-deck-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ck-deck-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(13, 17, 16, 0.12);
+  background-color: rgba(255, 255, 255, 0.88);
+  color: #18221E;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px -6px rgba(13, 17, 16, 0.18);
+  transition: transform 150ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.ck-deck-arrow:hover {
+  background-color: #0D7A5F;
+  border-color: #0D7A5F;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.ck-deck-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(13, 17, 16, 0.08);
+  backdrop-filter: blur(10px);
+}
+
+.ck-deck-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #1F2D28;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0.32rem 0.72rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ck-deck-pill:hover {
+  color: #0D7A5F;
+}
+
+.ck-deck-pill.is-active {
+  background-color: #18221E;
+  color: #FFFFFF;
+}
+
+.ck-deck-pill-progress {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: #34D399;
+  transform-origin: left center;
+  animation: ck-deck-progress 5000ms linear forwards;
+}
+
+.ck-deck-shell.is-paused .ck-deck-pill-progress {
+  animation-play-state: paused;
+}
+
+@keyframes ck-deck-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.ck-deck-pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 0.75;
+}
+
+@media (max-width: 600px) {
+  .ck-deck-viewport {
+    height: 400px;
+  }
+  .ck-deck-card {
+    width: min(326px, calc(100% - 1.5rem));
+    height: 368px;
+    min-height: 368px;
+  }
+  .ck-deck-pill {
+    font-size: 0.6rem;
+    padding: 0.25rem 0.5rem;
+  }
 }
 
 /* Card 1: Real Torn Handwritten Paper Strips + OCR Box */
@@ -913,7 +1326,7 @@ html.lenis-smooth {
 .ck-paper-photo {
   display: block;
   width: 100%;
-  height: 76px;
+  height: 60px;
   object-fit: cover;
   object-position: center;
   user-select: none;
@@ -922,8 +1335,8 @@ html.lenis-smooth {
 
 .ck-read-badge {
   position: absolute;
-  top: -6px;
-  right: 7px;
+  top: 4px;
+  right: 6px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1642,16 +2055,52 @@ html.lenis-smooth {
   color: #9DB0AA;
 }
 
+.ck-root.is-dark .ck-script-under-sheet {
+  background-color: #0B1310;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 38px -20px rgba(0, 0, 0, 0.65);
+}
+
 .ck-root.is-dark .ck-script-paper {
-  background-color: #0E1714;
-  border-color: rgba(255, 255, 255, 0.09);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 31px,
-    rgba(52, 211, 153, 0.09) 31px,
-    rgba(52, 211, 153, 0.09) 32px
-  );
+  background-color: #121B17;
+  background-image: radial-gradient(circle at 86% 88%, rgba(52, 211, 153, 0.06) 0%, transparent 46%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 24px 42px -20px rgba(0, 0, 0, 0.65),
+    inset 0 -10px 24px -18px rgba(0, 0, 0, 0.55);
+}
+
+.ck-root.is-dark .ck-script-paper::after {
+  background: radial-gradient(120% 120% at 18% 18%, transparent 56%, rgba(255, 255, 255, 0.04) 84%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+.ck-root.is-dark .ck-paper-rule-stroke {
+  stroke: rgba(104, 178, 214, 0.16);
+}
+
+.ck-root.is-dark .ck-paper-margin-primary {
+  stroke: rgba(244, 114, 114, 0.3);
+}
+
+.ck-root.is-dark .ck-paper-margin-secondary {
+  stroke: rgba(244, 114, 114, 0.16);
+}
+
+.ck-root.is-dark .ck-paper-hole {
+  fill: rgba(0, 0, 0, 0.45);
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+.ck-root.is-dark .ck-paper-coil-wire {
+  stroke: #587269;
+}
+
+.ck-root.is-dark .ck-paper-header-stroke {
+  stroke: rgba(244, 114, 114, 0.28);
+}
+
+.ck-root.is-dark .ck-paper-header-stroke-soft {
+  stroke: rgba(104, 178, 214, 0.18);
 }
 
 .ck-root.is-dark .ck-atmo-frame {
@@ -1687,9 +2136,54 @@ html.lenis-smooth {
 }
 
 .ck-root.is-dark .ck-showcase-tray {
-  background: linear-gradient(165deg, rgba(16, 26, 23, 0.88) 0%, rgba(12, 20, 17, 0.86) 100%);
+  background: linear-gradient(165deg, rgba(16, 26, 23, 0.94) 0%, rgba(12, 20, 17, 0.92) 100%);
   border-color: rgba(52, 211, 153, 0.18);
   box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.ck-root.is-dark .ck-deck-card.is-center {
+  border-color: rgba(52, 211, 153, 0.36);
+  box-shadow: 0 32px 66px -24px rgba(0, 0, 0, 0.78), 0 0 24px rgba(16, 185, 129, 0.12);
+}
+
+.ck-root.is-dark .ck-deck-card.is-flank {
+  filter: brightness(0.76) saturate(0.85);
+}
+
+.ck-root.is-dark .ck-deck-caption {
+  color: #CFE3DC;
+}
+
+.ck-root.is-dark .ck-deck-hint {
+  color: #8CA29A;
+}
+
+.ck-root.is-dark .ck-deck-floor-glow {
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.2) 0%, rgba(0, 0, 0, 0.4) 55%, transparent 80%);
+}
+
+.ck-root.is-dark .ck-deck-pill.is-active .ck-deck-pill-progress {
+  background-color: #07120E;
+}
+
+.ck-root.is-dark .ck-deck-dot {
+  background-color: #34D399;
+}
+
+.ck-root.is-dark .ck-deck-arrow,
+.ck-root.is-dark .ck-deck-pills {
+  background-color: rgba(16, 26, 23, 0.85);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #E2EFEA;
+}
+
+.ck-root.is-dark .ck-deck-pill {
+  color: #9DB0AA;
+}
+
+.ck-root.is-dark .ck-deck-pill.is-active {
+  background-color: #10B981;
+  color: #07120E;
 }
 
 .ck-root.is-dark .ck-paper-photo {

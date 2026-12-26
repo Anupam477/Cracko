@@ -129,35 +129,25 @@ export default function AdminSidebar({
               Governance
             </div>
 
-            <a
-              href="#proctoring"
-              onClick={(e) => {
-                e.preventDefault();
-                closeOnMobile();
-                navigate('/admin/overview');
-              }}
-              className="admin-nav-item ck-sidebar-center"
-              style={{ opacity: 0.72 }}
+            <Link
+              to="/admin/overview?tab=proctoring"
+              onClick={closeOnMobile}
+              className={`admin-nav-item ck-sidebar-center ${activeRoute === 'proctoring' ? 'active' : ''}`}
               title="Proctoring Audit"
             >
               <ShieldCheck size={16} className="admin-nav-icon" />
               <span className="ck-sidebar-hide">Proctoring Audit</span>
-            </a>
+            </Link>
 
-            <a
-              href="#settings"
-              onClick={(e) => {
-                e.preventDefault();
-                closeOnMobile();
-                navigate('/admin/users');
-              }}
-              className="admin-nav-item ck-sidebar-center"
-              style={{ opacity: 0.72 }}
+            <Link
+              to="/admin/overview?tab=security"
+              onClick={closeOnMobile}
+              className={`admin-nav-item ck-sidebar-center ${activeRoute === 'security' ? 'active' : ''}`}
               title="Platform Security"
             >
               <Settings size={16} className="admin-nav-icon" />
               <span className="ck-sidebar-hide">Platform Security</span>
-            </a>
+            </Link>
           </div>
         </div>
 

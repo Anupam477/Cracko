@@ -548,6 +548,14 @@ export default function Landing() {
   const [examLang, setExamLang] = useState('FR');
   const [splitPct, setSplitPct] = useState(44);
   const [hoveredBucket, setHoveredBucket] = useState(6);
+  const [deckStep, setDeckStep] = useState(0);
+  const [deckDir, setDeckDir] = useState(1);
+  const [deckPaused, setDeckPaused] = useState(false);
+  const [deckTilt, setDeckTilt] = useState({ x: 0, y: 0 });
+  const [touchStartX, setTouchStartX] = useState(null);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  );
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('cracko_landing_theme') === 'dark' ? 'dark' : 'light';
@@ -577,6 +585,56 @@ export default function Landing() {
       if (waveTimerRef.current) clearTimeout(waveTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Infinite smooth 3D card deck auto-loop (pauses cleanly on hover/focus/interaction)
+  useEffect(() => {
+    if (prefersReduced || deckPaused) return undefined;
+    const timer = setInterval(() => {
+      setDeckDir(1);
+      setDeckStep((prev) => (prev + 1) % 3);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [prefersReduced, deckPaused]);
+
+  const stepDeck = (delta) => {
+    setDeckDir(delta >= 0 ? 1 : -1);
+    setDeckStep((prev) => ((prev + delta) % 3 + 3) % 3);
+  };
+
+  const jumpDeckTo = (targetIdx) => {
+    const cur = deckStep % 3;
+    if (cur === targetIdx) return;
+    const forward = (targetIdx - cur + 3) % 3;
+    setDeckDir(forward === 1 ? 1 : -1);
+    setDeckStep(targetIdx);
+  };
+
+  const handleDeckPointerMove = (e) => {
+    if (prefersReduced || viewportWidth <= 760) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setDeckTilt({
+      x: Math.max(-1, Math.min(1, nx)),
+      y: Math.max(-1, Math.min(1, ny)),
+    });
+  };
+
+  const handleDeckKeyDown = (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepDeck(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepDeck(1);
+    }
+  };
 
   const handleToggleTheme = (e) => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
@@ -883,21 +941,100 @@ export default function Landing() {
               </div>
 
               <div className="ck-window-grid">
-                {/* Light handwritten-style script paper */}
+                {/* Curved, spiral-bound notebook script sheet stack */}
                 <motion.div
-                  className="ck-script-paper"
+                  className="ck-script-stack"
                   style={prefersReduced ? undefined : { y: scriptY, willChange: 'transform' }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem', color: 'var(--ck-subtle)' }}>
-                    <span>NAME: {script.name.toUpperCase()}</span>
-                    <span>ID: {script.roll}</span>
+                  <div className="ck-script-under-sheet" aria-hidden="true" />
+                  <div className="ck-script-paper">
+                    {/* Curved horizontal notebook ruling */}
+                    <svg className="ck-paper-lines-svg" aria-hidden="true">
+                      <defs>
+                        <pattern id="ck-curved-rules" width="440" height="32" patternUnits="userSpaceOnUse" y="18">
+                          <path
+                            d="M 0 30 Q 110 27.6 220 30 T 440 30"
+                            fill="none"
+                            className="ck-paper-rule-stroke"
+                            strokeWidth="1.05"
+                          />
+                        </pattern>
+                      </defs>
+                      <rect width="100%" height="100%" fill="url(#ck-curved-rules)" />
+                    </svg>
+
+                    {/* Curved double vertical margin */}
+                    <svg
+                      className="ck-paper-margin-svg"
+                      viewBox="0 0 24 400"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M 13 0 C 18 95, 8 210, 15 315 C 17 355, 13 385, 14 400"
+                        fill="none"
+                        className="ck-paper-margin-primary"
+                        strokeWidth="1.4"
+                      />
+                      <path
+                        d="M 17 0 C 22 95, 12 210, 19 315 C 21 355, 17 385, 18 400"
+                        fill="none"
+                        className="ck-paper-margin-secondary"
+                        strokeWidth="0.9"
+                      />
+                    </svg>
+
+                    {/* Left spiral wire coils */}
+                    <div className="ck-paper-spiral" aria-hidden="true">
+                      {Array.from({ length: 8 }).map((_, idx) => (
+                        <svg key={idx} viewBox="0 0 34 30" className="ck-paper-coil-item">
+                          <circle cx="25" cy="15" r="4.5" className="ck-paper-hole" />
+                          <path
+                            d="M 4 8 C 11 3, 26 7, 25 14 C 24 20, 12 21, 5 17"
+                            fill="none"
+                            className="ck-paper-coil-wire"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      ))}
+                    </div>
+
+                    <div className="ck-paper-content">
+                      <div className="ck-paper-meta-row">
+                        <span>NAME: {script.name.toUpperCase()}</span>
+                        <span>ID: {script.roll}</span>
+                      </div>
+
+                      {/* Curved double header divider */}
+                      <svg
+                        className="ck-paper-header-rule"
+                        viewBox="0 0 420 14"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M 2 7 Q 105 2 210 7 T 418 6"
+                          fill="none"
+                          className="ck-paper-header-stroke"
+                          strokeWidth="1.25"
+                        />
+                        <path
+                          d="M 10 10 Q 115 13.5 210 9.5 T 410 10.5"
+                          fill="none"
+                          className="ck-paper-header-stroke-soft"
+                          strokeWidth="0.85"
+                        />
+                      </svg>
+
+                      <div className="ck-paper-question">
+                        Q1. {script.question}
+                      </div>
+                      <p className="ck-script-handwriting">
+                        {script.answer}
+                      </p>
+                    </div>
                   </div>
-                  <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--ck-ink)', marginBottom: '0.8rem' }}>
-                    Q1. {script.question}
-                  </div>
-                  <p style={{ fontFamily: "'Embolism Spark', 'EB Garamond', Georgia, serif", fontSize: '1.22rem', lineHeight: 1.72, color: 'var(--ck-body)', margin: 0 }}>
-                    {script.answer}
-                  </p>
                 </motion.div>
 
                 {/* Floating Dark AI Rubric Card */}
@@ -1248,281 +1385,416 @@ export default function Landing() {
             </motion.p>
           </div>
 
-          <div className="ck-bento-3">
-            {/* 1. Read From Handwriting — Real Torn Handwritten Paper Photos + Live OCR Output */}
-            <motion.div
-              className="ck-showcase-tray"
-              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.08 }}
-              transition={{ duration: 0.55, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="ck-ocr-stack">
-                {OCR_SAMPLES.map((sample, idx) => {
-                  const isSelected = ocrIdx === idx;
-                  return (
-                    <button
-                      key={sample.id}
-                      type="button"
-                      onClick={() => setOcrIdx(idx)}
-                      onMouseEnter={() => setOcrIdx(idx)}
-                      className={`ck-paper-wrap ${isSelected ? 'is-active' : ''}`}
-                      style={{
-                        transform: isSelected
-                          ? 'rotate(0deg) scale(1.02)'
-                          : `rotate(${sample.tilt})`,
-                      }}
-                    >
-                      <span className="ck-read-badge">
-                        <Check size={9} strokeWidth={3} /> Read
-                      </span>
-                      <span className={`ck-paper-cutout ${sample.tornClass}`}>
-                        <img
-                          src={sample.img}
-                          alt={sample.alt}
-                          className="ck-paper-photo"
-                          loading="lazy"
+          {/* Infinite Looping 3D Card Deck with Smooth 3D Motion & Depth */}
+          <div
+            className={`ck-deck-shell ${deckPaused ? 'is-paused' : ''}`}
+            tabIndex={0}
+            aria-roledescription="carousel"
+            aria-label="Cracko classroom capabilities 3D deck"
+            onKeyDown={handleDeckKeyDown}
+            onMouseEnter={() => setDeckPaused(true)}
+            onMouseLeave={() => {
+              setDeckPaused(false);
+              setDeckTilt({ x: 0, y: 0 });
+            }}
+            onFocusCapture={() => setDeckPaused(true)}
+            onBlurCapture={() => setDeckPaused(false)}
+            onTouchStart={(e) => setTouchStartX(e.touches?.[0]?.clientX ?? null)}
+            onTouchEnd={(e) => {
+              if (touchStartX === null) return;
+              const endX = e.changedTouches?.[0]?.clientX;
+              if (typeof endX === 'number') {
+                const diff = endX - touchStartX;
+                if (Math.abs(diff) > 36) stepDeck(diff < 0 ? 1 : -1);
+              }
+              setTouchStartX(null);
+            }}
+          >
+            <div className="ck-deck-viewport" onPointerMove={handleDeckPointerMove}>
+              <div className="ck-deck-floor-glow" aria-hidden="true" />
+              {[
+                {
+                  id: 'ocr',
+                  code: '01 / OCR',
+                  hint: 'Click strips to scan',
+                  title: 'Handwriting OCR',
+                  content: (
+                    <>
+                      <div className="ck-ocr-stack">
+                        {OCR_SAMPLES.map((sample, idx) => {
+                          const isSelected = ocrIdx === idx;
+                          return (
+                            <button
+                              key={sample.id}
+                              type="button"
+                              onClick={() => setOcrIdx(idx)}
+                              onMouseEnter={() => setOcrIdx(idx)}
+                              className={`ck-paper-wrap ${isSelected ? 'is-active' : ''}`}
+                              style={{
+                                transform: isSelected
+                                  ? 'rotate(0deg) scale(1.02)'
+                                  : `rotate(${sample.tilt})`,
+                              }}
+                            >
+                              <span className="ck-read-badge">
+                                <Check size={9} strokeWidth={3} /> Read
+                              </span>
+                              <span className={`ck-paper-cutout ${sample.tornClass}`}>
+                                <img
+                                  src={sample.img}
+                                  alt={sample.alt}
+                                  className="ck-paper-photo"
+                                  loading="lazy"
+                                />
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="ck-ocr-output">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '0.24rem' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', fontWeight: 600, color: 'var(--ck-accent)' }}>
+                            <ScanLine size={12} />
+                            <span>Read from handwriting</span>
+                          </span>
+                          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.6rem', fontWeight: 600, color: 'var(--ck-accent)', backgroundColor: 'var(--ck-accent-soft)', padding: '0.1rem 0.42rem', borderRadius: '9999px' }}>
+                            OCR ready
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--ck-ink)', lineHeight: 1.35, fontFamily: "'Inter', sans-serif" }}>
+                          {OCR_SAMPLES[ocrIdx].decoded}
+                        </div>
+                      </div>
+                    </>
+                  ),
+                },
+                {
+                  id: 'split',
+                  code: '02 / Exam Preview',
+                  hint: 'Drag divider · Switch lang',
+                  title: 'Live Exam View',
+                  content: (
+                    <>
+                      <div className="ck-split-topbar">
+                        <span className="ck-split-badge">Your exam</span>
+                        <span className="ck-split-badge">What students see</span>
+                      </div>
+
+                      <div
+                        ref={splitBoxRef}
+                        className="ck-split-viewport"
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          handleSplitPointerDown(e);
+                        }}
+                        role="slider"
+                        aria-label="Drag to compare original exam and student language view"
+                        aria-valuemin={14}
+                        aria-valuemax={86}
+                        aria-valuenow={Math.round(splitPct)}
+                      >
+                        <SplitExamPane
+                          view={EXAM_TRANSLATIONS.EN}
+                          clipPath={`inset(0 ${100 - splitPct}% 0 0)`}
                         />
+                        <SplitExamPane
+                          view={EXAM_TRANSLATIONS[examLang] || EXAM_TRANSLATIONS.FR}
+                          clipPath={`inset(0 0 0 ${splitPct}%)`}
+                        />
+
+                        {/* Draggable Divider Line & Handle */}
+                        <div className="ck-split-divider" style={{ left: `${splitPct}%` }}>
+                          <div className="ck-split-handle">
+                            <ChevronLeft size={10} strokeWidth={2.5} style={{ marginRight: '-2px' }} />
+                            <ChevronRight size={10} strokeWidth={2.5} style={{ marginLeft: '-2px' }} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="ck-lang-bar" role="tablist" aria-label="Preview exam language">
+                        {LANG_CODES.map((code) => (
+                          <button
+                            key={code}
+                            type="button"
+                            role="tab"
+                            aria-selected={examLang === code}
+                            onClick={() => setExamLang(code)}
+                            className={`ck-lang-pill ${examLang === code ? 'is-active' : ''}`}
+                          >
+                            {code}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ),
+                },
+                {
+                  id: 'analytics',
+                  code: '03 / Analytics',
+                  hint: 'Hover bars to inspect',
+                  title: 'Score Distribution',
+                  content: (
+                    <div className="ck-dist-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                        <div>
+                          <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.2 }}>
+                            Score distribution
+                          </div>
+                          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.63rem', color: 'var(--ck-subtle)', marginTop: '2px' }}>
+                            CS-201 &middot; 496 submissions
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '0.18rem 0.52rem',
+                            borderRadius: '9999px',
+                            backgroundColor: 'var(--ck-accent-soft)',
+                            border: '1px solid var(--ck-border-soft)',
+                            color: 'var(--ck-accent)',
+                            fontSize: '0.64rem',
+                            fontWeight: 600,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <span style={{ letterSpacing: '1px', opacity: 0.7 }}>•••</span> Average 71%
+                        </span>
+                      </div>
+
+                      <div style={{ position: 'relative', paddingTop: '0.25rem' }}>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '-2px',
+                            left: `${Math.min(72, Math.max(18, hoveredBucket * 10 + 5))}%`,
+                            transform: 'translateX(-50%)',
+                            backgroundColor: 'var(--ck-surface-solid)',
+                            border: '1px solid var(--ck-border-soft)',
+                            borderRadius: '8px',
+                            padding: '0.24rem 0.5rem',
+                            boxShadow: '0 6px 14px -6px rgba(13, 17, 16, 0.2)',
+                            zIndex: 4,
+                            pointerEvents: 'none',
+                            transition: 'left 160ms ease',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <div style={{ fontSize: '0.64rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.15 }}>
+                            {SCORE_BUCKETS[hoveredBucket].range}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.6rem', color: 'var(--ck-muted)', marginTop: '1px' }}>
+                            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--ck-accent)' }} />
+                            {SCORE_BUCKETS[hoveredBucket].count} students
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'flex-end', height: '94px', paddingTop: '1.7rem' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', color: '#94A3B8', paddingBottom: '2px' }}>
+                            <span>120</span>
+                            <span>60</span>
+                            <span>0</span>
+                          </div>
+
+                          <div style={{ flex: 1, position: 'relative', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', alignItems: 'flex-end', borderBottom: '1px solid #E2E8F0' }}>
+                            <div
+                              aria-hidden="true"
+                              style={{
+                                position: 'absolute',
+                                left: '71%',
+                                top: '-3px',
+                                bottom: 0,
+                                borderLeft: '1.5px dashed rgba(13, 122, 95, 0.55)',
+                                pointerEvents: 'none',
+                                zIndex: 2,
+                              }}
+                            >
+                              <span style={{ position: 'absolute', top: '-3px', left: '-3.5px', width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#0D7A5F' }} />
+                            </div>
+
+                            {SCORE_BUCKETS.map((b, idx) => {
+                              const isHot = hoveredBucket === idx;
+                              const pctH = Math.max(8, Math.round((b.count / 124) * 100));
+                              return (
+                                <div
+                                  key={b.range}
+                                  onMouseEnter={() => setHoveredBucket(idx)}
+                                  onClick={() => setHoveredBucket(idx)}
+                                  title={`${b.range}: ${b.count} students`}
+                                  className="ck-hist-bar"
+                                  style={{
+                                    height: `${pctH}%`,
+                                    backgroundColor: isHot ? '#0D7A5F' : idx >= 5 ? '#A7D7C5' : '#D5EAE2',
+                                  }}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '1.45rem', marginTop: '3px', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', color: '#94A3B8' }}>
+                          <span>0</span>
+                          <span>50</span>
+                          <span>100</span>
+                        </div>
+                      </div>
+
+                      <div style={{ borderTop: '1px solid var(--ck-border-soft)', paddingTop: '0.48rem' }}>
+                        <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', fontWeight: 600, color: 'var(--ck-subtle)', letterSpacing: '0.08em', marginBottom: '0.32rem' }}>
+                          HARDEST QUESTIONS
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+                          {[
+                            { q: '4', pct: '38%', w: '38%', bar: '#F59E0B' },
+                            { q: '7', pct: '52%', w: '52%', bar: '#FBBF24' },
+                          ].map((row) => (
+                            <div key={row.q} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.67rem' }}>
+                              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: 'var(--ck-body)', width: '10px' }}>
+                                {row.q}
+                              </span>
+                              <div style={{ flex: 1, height: '4.5px', borderRadius: '9999px', backgroundColor: 'var(--ck-surface-soft)', overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: row.w, borderRadius: '9999px', backgroundColor: row.bar }} />
+                              </div>
+                              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.64rem', color: 'var(--ck-body)' }}>
+                                {row.pct}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.22rem 0.52rem', borderRadius: '9999px', backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '0.63rem', fontWeight: 600 }}>
+                          <TrendingUp size={10} />
+                          <span>Q4 &middot; 38% avg</span>
+                        </div>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.22rem 0.52rem', borderRadius: '9999px', backgroundColor: '#FEE2E2', color: '#991B1B', fontSize: '0.63rem', fontWeight: 600 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                            <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#FCA5A5', color: '#7F1D1D', fontSize: '0.48rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #FFFFFF' }}>
+                              A
+                            </span>
+                            <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#FDBA74', color: '#7C2D12', fontSize: '0.48rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #FFFFFF', marginLeft: '-4px' }}>
+                              R
+                            </span>
+                          </span>
+                          <span>24 need help</span>
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                },
+              ].map((card, idx) => {
+                const rel = ((idx - deckStep) % 3 + 3) % 3; // 0: center, 1: right, 2: left
+                const isCenter = rel === 0;
+                const spreadX = viewportWidth <= 600 ? 48 : viewportWidth <= 960 ? 190 : 296;
+                const xTarget = isCenter ? 0 : rel === 1 ? spreadX : -spreadX;
+                const rotateYTarget = isCenter
+                  ? deckTilt.x * 5.5
+                  : rel === 1
+                    ? -22
+                    : 22;
+                const rotateXTarget = isCenter ? -deckTilt.y * 4.5 : -2;
+                const scaleTarget = isCenter ? 1 : viewportWidth <= 600 ? 0.88 : 0.84;
+                const zTarget = isCenter ? 75 : -115;
+                const zIndexVal = isCenter ? 10 : deckDir > 0 ? (rel === 2 ? 6 : 2) : (rel === 1 ? 6 : 2);
+
+                return (
+                  <motion.div
+                    key={card.id}
+                    className={`ck-showcase-tray ck-deck-card ${isCenter ? 'is-center' : 'is-flank'}`}
+                    onClick={!isCenter ? () => stepDeck(rel === 1 ? 1 : -1) : undefined}
+                    initial={false}
+                    animate={
+                      prefersReduced
+                        ? { x: xTarget, scale: scaleTarget, opacity: isCenter ? 1 : 0.85 }
+                        : {
+                            x: xTarget,
+                            y: isCenter ? 0 : 12,
+                            z: zTarget,
+                            scale: scaleTarget,
+                            rotateX: rotateXTarget,
+                            rotateY: rotateYTarget,
+                            opacity: isCenter ? 1 : 0.9,
+                          }
+                    }
+                    transition={{
+                      type: 'spring',
+                      stiffness: 145,
+                      damping: 23,
+                      mass: 0.92,
+                    }}
+                    style={{
+                      zIndex: zIndexVal,
+                      transformStyle: 'preserve-3d',
+                      cursor: isCenter ? 'default' : 'pointer',
+                    }}
+                    aria-hidden={!isCenter}
+                  >
+                    <div
+                      className="ck-deck-card-inner"
+                      style={{ pointerEvents: isCenter ? 'auto' : 'none' }}
+                    >
+                      {card.content}
+                    </div>
+                    <div className="ck-deck-caption">
+                      <span className="ck-deck-caption-left">
+                        <span className="ck-deck-dot" />
+                        <span>{card.code}</span>
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {isCenter && (
+                        <span className="ck-deck-hint">{card.hint}</span>
+                      )}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
 
-              <div className="ck-ocr-output">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '0.24rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', fontWeight: 600, color: 'var(--ck-accent)' }}>
-                    <ScanLine size={12} />
-                    <span>Read from handwriting</span>
-                  </span>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.6rem', fontWeight: 600, color: 'var(--ck-accent)', backgroundColor: 'var(--ck-accent-soft)', padding: '0.1rem 0.42rem', borderRadius: '9999px' }}>
-                    OCR ready
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--ck-ink)', lineHeight: 1.35, fontFamily: "'Inter', sans-serif" }}>
-                  {OCR_SAMPLES[ocrIdx].decoded}
-                </div>
-              </div>
-            </motion.div>
-
-            {/* 2. Split Comparison — Your exam vs What students see + Language Switcher */}
-            <motion.div
-              className="ck-showcase-tray"
-              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.08 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="ck-split-topbar">
-                <span className="ck-split-badge">Your exam</span>
-                <span className="ck-split-badge">What students see</span>
-              </div>
-
-              <div
-                ref={splitBoxRef}
-                className="ck-split-viewport"
-                onPointerDown={handleSplitPointerDown}
-                role="slider"
-                aria-label="Drag to compare original exam and student language view"
-                aria-valuemin={14}
-                aria-valuemax={86}
-                aria-valuenow={Math.round(splitPct)}
+            {/* Deck Navigation Controls */}
+            <div className="ck-deck-controls">
+              <button
+                type="button"
+                className="ck-deck-arrow"
+                onClick={() => stepDeck(-1)}
+                aria-label="Previous feature card"
               >
-                <SplitExamPane
-                  view={EXAM_TRANSLATIONS.EN}
-                  clipPath={`inset(0 ${100 - splitPct}% 0 0)`}
-                />
-                <SplitExamPane
-                  view={EXAM_TRANSLATIONS[examLang] || EXAM_TRANSLATIONS.FR}
-                  clipPath={`inset(0 0 0 ${splitPct}%)`}
-                />
+                <ChevronLeft size={15} />
+              </button>
 
-                {/* Draggable Divider Line & Handle */}
-                <div className="ck-split-divider" style={{ left: `${splitPct}%` }}>
-                  <div className="ck-split-handle">
-                    <ChevronLeft size={10} strokeWidth={2.5} style={{ marginRight: '-2px' }} />
-                    <ChevronRight size={10} strokeWidth={2.5} style={{ marginLeft: '-2px' }} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="ck-lang-bar" role="tablist" aria-label="Preview exam language">
-                {LANG_CODES.map((code) => (
+              <div className="ck-deck-pills" role="tablist" aria-label="Feature card selector">
+                {[
+                  { id: 'ocr', label: '01 / OCR' },
+                  { id: 'split', label: '02 / Preview' },
+                  { id: 'analytics', label: '03 / Analytics' },
+                ].map((item, idx) => (
                   <button
-                    key={code}
+                    key={item.id}
                     type="button"
                     role="tab"
-                    aria-selected={examLang === code}
-                    onClick={() => setExamLang(code)}
-                    className={`ck-lang-pill ${examLang === code ? 'is-active' : ''}`}
+                    aria-selected={deckStep === idx}
+                    onClick={() => jumpDeckTo(idx)}
+                    className={`ck-deck-pill ${deckStep === idx ? 'is-active' : ''}`}
                   >
-                    {code}
+                    <span className="ck-deck-pill-dot" />
+                    <span>{item.label}</span>
+                    {deckStep === idx && !prefersReduced && (
+                      <span key={`prog-${deckStep}`} className="ck-deck-pill-progress" aria-hidden="true" />
+                    )}
                   </button>
                 ))}
               </div>
-            </motion.div>
 
-            {/* 3. Score Distribution Histogram + Hardest Questions */}
-            <motion.div
-              className="ck-showcase-tray"
-              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.08 }}
-              transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="ck-dist-card">
-                {/* Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-                  <div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.2 }}>
-                      Score distribution
-                    </div>
-                    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.63rem', color: 'var(--ck-subtle)', marginTop: '2px' }}>
-                      CS-201 &middot; 496 submissions
-                    </div>
-                  </div>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '0.18rem 0.52rem',
-                      borderRadius: '9999px',
-                      backgroundColor: 'var(--ck-accent-soft)',
-                      border: '1px solid var(--ck-border-soft)',
-                      color: 'var(--ck-accent)',
-                      fontSize: '0.64rem',
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <span style={{ letterSpacing: '1px', opacity: 0.7 }}>•••</span> Average 71%
-                  </span>
-                </div>
-
-                {/* Histogram Chart */}
-                <div style={{ position: 'relative', paddingTop: '0.25rem' }}>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '-2px',
-                      left: `${Math.min(72, Math.max(18, hoveredBucket * 10 + 5))}%`,
-                      transform: 'translateX(-50%)',
-                      backgroundColor: 'var(--ck-surface-solid)',
-                      border: '1px solid var(--ck-border-soft)',
-                      borderRadius: '8px',
-                      padding: '0.24rem 0.5rem',
-                      boxShadow: '0 6px 14px -6px rgba(13, 17, 16, 0.2)',
-                      zIndex: 4,
-                      pointerEvents: 'none',
-                      transition: 'left 160ms ease',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.64rem', fontWeight: 600, color: 'var(--ck-ink)', lineHeight: 1.15 }}>
-                      {SCORE_BUCKETS[hoveredBucket].range}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.6rem', color: 'var(--ck-muted)', marginTop: '1px' }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--ck-accent)' }} />
-                      {SCORE_BUCKETS[hoveredBucket].count} students
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'flex-end', height: '94px', paddingTop: '1.7rem' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', color: '#94A3B8', paddingBottom: '2px' }}>
-                      <span>120</span>
-                      <span>60</span>
-                      <span>0</span>
-                    </div>
-
-                    <div style={{ flex: 1, position: 'relative', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', alignItems: 'flex-end', borderBottom: '1px solid #E2E8F0' }}>
-                      <div
-                        aria-hidden="true"
-                        style={{
-                          position: 'absolute',
-                          left: '71%',
-                          top: '-3px',
-                          bottom: 0,
-                          borderLeft: '1.5px dashed rgba(13, 122, 95, 0.55)',
-                          pointerEvents: 'none',
-                          zIndex: 2,
-                        }}
-                      >
-                        <span style={{ position: 'absolute', top: '-3px', left: '-3.5px', width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#0D7A5F' }} />
-                      </div>
-
-                      {SCORE_BUCKETS.map((b, idx) => {
-                        const isHot = hoveredBucket === idx;
-                        const pctH = Math.max(8, Math.round((b.count / 124) * 100));
-                        return (
-                          <div
-                            key={b.range}
-                            onMouseEnter={() => setHoveredBucket(idx)}
-                            onClick={() => setHoveredBucket(idx)}
-                            title={`${b.range}: ${b.count} students`}
-                            className="ck-hist-bar"
-                            style={{
-                              height: `${pctH}%`,
-                              backgroundColor: isHot ? '#0D7A5F' : idx >= 5 ? '#A7D7C5' : '#D5EAE2',
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '1.45rem', marginTop: '3px', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', color: '#94A3B8' }}>
-                    <span>0</span>
-                    <span>50</span>
-                    <span>100</span>
-                  </div>
-                </div>
-
-                {/* Hardest Questions */}
-                <div style={{ borderTop: '1px solid var(--ck-border-soft)', paddingTop: '0.48rem' }}>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.56rem', fontWeight: 600, color: 'var(--ck-subtle)', letterSpacing: '0.08em', marginBottom: '0.32rem' }}>
-                    HARDEST QUESTIONS
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
-                    {[
-                      { q: '4', pct: '38%', w: '38%', bar: '#F59E0B' },
-                      { q: '7', pct: '52%', w: '52%', bar: '#FBBF24' },
-                    ].map((row) => (
-                      <div key={row.q} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.67rem' }}>
-                        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: 'var(--ck-body)', width: '10px' }}>
-                          {row.q}
-                        </span>
-                        <div style={{ flex: 1, height: '4.5px', borderRadius: '9999px', backgroundColor: 'var(--ck-surface-soft)', overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: row.w, borderRadius: '9999px', backgroundColor: row.bar }} />
-                        </div>
-                        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.64rem', color: 'var(--ck-body)' }}>
-                          {row.pct}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Insight Callout Pills (single clean row) */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.22rem 0.52rem', borderRadius: '9999px', backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '0.63rem', fontWeight: 600 }}>
-                    <TrendingUp size={10} />
-                    <span>Q4 &middot; 38% avg</span>
-                  </div>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.22rem 0.52rem', borderRadius: '9999px', backgroundColor: '#FEE2E2', color: '#991B1B', fontSize: '0.63rem', fontWeight: 600 }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                      <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#FCA5A5', color: '#7F1D1D', fontSize: '0.48rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #FFFFFF' }}>
-                        A
-                      </span>
-                      <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#FDBA74', color: '#7C2D12', fontSize: '0.48rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #FFFFFF', marginLeft: '-4px' }}>
-                        R
-                      </span>
-                    </span>
-                    <span>24 need help</span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+              <button
+                type="button"
+                className="ck-deck-arrow"
+                onClick={() => stepDeck(1)}
+                aria-label="Next feature card"
+              >
+                <ChevronRight size={15} />
+              </button>
+            </div>
           </div>
         </div>
       </section>

@@ -1,4 +1,4 @@
-# ExamAI — Frontend Authentication Module (Milestone 2)
+# Cracko — Frontend Application (Milestone 2)
 
 > **"The intelligent way to run online examinations"**  
 > Enterprise-grade online examination platform featuring automated MediaPipe webcam proctoring, Google Gemini AI question generation, handwriting OCR analysis, and server-verified assessment scoring.
@@ -29,7 +29,7 @@ milestone2/frontend/
 ├── vite.config.js              # Configured for localhost:3000
 ├── package.json                # Dependencies (React 19, React Router v6, Vite, Oxlint)
 ├── public/
-│   └── favicon.svg             # Custom geometric ExamAI brand icon
+│   └── favicon.svg             # Custom geometric Cracko brand icon
 └── src/
     ├── App.jsx                 # Route definitions and navigation guards
     ├── main.jsx                # Application mounting point

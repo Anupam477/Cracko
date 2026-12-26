@@ -23,6 +23,11 @@ import '../styles/student.css';
  */
 export default function StudentPortal({ initialView = 'practice' }) {
   const [currentTab, setCurrentTab] = useState(initialView);
+  const [trackedInitialView, setTrackedInitialView] = useState(initialView);
+  if (initialView && initialView !== trackedInitialView) {
+    setTrackedInitialView(initialView);
+    setCurrentTab(initialView);
+  }
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('examai_student_theme') || 'light';
@@ -33,13 +38,6 @@ export default function StudentPortal({ initialView = 'practice' }) {
   const [toastMessage, setToastMessage] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-
-  // Sync initialView when route changes
-  useEffect(() => {
-    if (initialView) {
-      setCurrentTab(initialView);
-    }
-  }, [initialView]);
 
   // Active student user resolution
   const [session, setSession] = useState(() => getActiveSession('student') || getActiveSession());

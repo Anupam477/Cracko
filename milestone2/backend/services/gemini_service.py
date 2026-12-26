@@ -1,5 +1,5 @@
 """
-ExamAI Gemini AI Service (Milestone 2 Backend)
+Cracko Gemini AI Service (Milestone 2 Backend)
 Powers AI Question Synthesis and Written/OCR Answer Evaluation
 """
 
@@ -7,6 +7,7 @@ import base64
 import json
 import os
 import re
+import time
 from typing import Any, Dict, List, Optional
 from dotenv import find_dotenv, load_dotenv
 
@@ -85,7 +86,7 @@ Important rules:
             if isinstance(parsed, list) and len(parsed) > 0:
                 # Add unique IDs
                 for idx, q in enumerate(parsed):
-                    q["id"] = f"ai_q_{idx + 1}_{int(os.times().elapsed * 1000)}"
+                    q["id"] = f"ai_q_{idx + 1}_{int(time.time() * 1000)}"
                     if "marks" not in q:
                         q["marks"] = 5 if question_type == "mcq" else 10
                 return parsed
@@ -105,7 +106,7 @@ def _generate_fallback_questions(
 ) -> List[Dict[str, Any]]:
     results = []
     for i in range(count):
-        qid = f"ai_q_{i + 1}_{int(os.times().elapsed * 1000)}"
+        qid = f"ai_q_{i + 1}_{int(time.time() * 1000)}"
         if question_type in ["descriptive", "short", "long"]:
             results.append({
                 "id": qid,

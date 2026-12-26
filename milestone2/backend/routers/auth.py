@@ -136,7 +136,7 @@ def login(req: LoginRequest):
     user = dict(row)
     conn.close()
 
-    token = f"jwt-examai-{user['id']}-{int(time.time())}"
+    token = f"jwt-cracko-{user['id']}-{int(time.time())}"
     return {
         "success": True,
         "token": token,

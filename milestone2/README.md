@@ -1,4 +1,4 @@
-# Milestone 2: AI-Based Intelligent Examination Platform
+# Cracko (Milestone 2) — AI-Powered Exam Preparation & Assessment Platform
 
 Comprehensive examination platform featuring automated AI proctoring, generative question synthesis, and multi-portal academic workflows.
 

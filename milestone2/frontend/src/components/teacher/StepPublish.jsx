@@ -7,8 +7,9 @@ import React, { useState } from 'react';
 export default function StepPublish({ formData, onSaveDraft, onPublish, onBack, onViewTests }) {
   const [publishedSuccess, setPublishedSuccess] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [randomSuffix] = useState(() => Math.floor(1000 + Math.random() * 9000));
 
-  const testCode = formData.code || `${(formData.subject || 'EXAM').slice(0, 4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const testCode = formData.code || `${(formData.subject || 'EXAM').slice(0, 4).toUpperCase()}-${randomSuffix}`;
   const questions = formData.questions || [];
   const assigned = formData.assignedStudents || [];
   const totalMarks = questions.reduce((acc, curr) => acc + (Number(curr.marks) || 0), 0);

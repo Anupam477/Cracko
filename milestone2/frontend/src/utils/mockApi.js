@@ -1369,7 +1369,7 @@ export function getStudentPracticeHistory(candidateUser) {
             });
           }
         }
-      } catch (e) {}
+      } catch {}
     }
 
     // Also check candidateUser by name / email / id keys
@@ -1393,7 +1393,7 @@ export function getStudentPracticeHistory(candidateUser) {
               });
             }
           }
-        } catch (e) {}
+        } catch {}
       }
     });
 
@@ -1417,7 +1417,7 @@ export function getStudentPracticeHistory(candidateUser) {
           });
         }
       }
-    } catch (e) {}
+    } catch {}
 
     return Array.from(listMap.values());
   } catch (e) {
@@ -1563,7 +1563,7 @@ export function getStudentSubmissions(candidate) {
     });
 
     return matched.map(normalizeSubmissionProctoring);
-  } catch (e) {
+  } catch {
     return [];
   }
 }

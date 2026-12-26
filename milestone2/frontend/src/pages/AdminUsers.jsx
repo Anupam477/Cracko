@@ -4,7 +4,6 @@ import '../styles/admin.css';
 import AdminSidebar from '../components/AdminSidebar';
 import { PortalHeaderBar } from '../components/PortalAccountBar';
 import {
-  INITIAL_USERS,
   clearActiveSession,
   getStoredUsers,
   saveStoredUsers,
@@ -226,9 +225,12 @@ export default function AdminUsers() {
     return result;
   }, [users, statusTab, roleFilter, deptFilter, searchQuery, sortConfig]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusTab, roleFilter, deptFilter, searchQuery]);
+  const [trackedFilterKey, setTrackedFilterKey] = useState('');
+  const filterKey = `${statusTab}|${roleFilter}|${deptFilter}|${searchQuery}`;
+  if (filterKey !== trackedFilterKey) {
+    setTrackedFilterKey(filterKey);
+    if (currentPage !== 1) setCurrentPage(1);
+  }
 
   const totalPages = Math.ceil(processedUsers.length / pageSize) || 1;
   const paginatedUsers = useMemo(() => {
